@@ -1431,6 +1431,17 @@ html.embed-cal .topnav{height:46px}
 .nsrate small.r26-inc{display:block;font-size:9px;font-weight:600;opacity:.75;margin-top:1px}
 .r26-bn{font-size:10.5px;font-weight:700;color:#8a5a1c;background:#fdf6ea;border:1px solid #ecd9bd;padding:1px 7px;border-radius:20px}
 </style>
+<style id="r28-style">
+/* (261127 운영-003 28) 별도·메모 표시는 이름 옆 · 상세 창 이름 옆 별도 단추 */
+.m-xi{margin-left:3px;font-size:.92em;letter-spacing:1px;white-space:nowrap}
+@media(max-width:560px){.m-xi{margin-left:1px;font-size:8px;letter-spacing:0}}
+.od-xi{margin-left:4px;font-size:11px;letter-spacing:1px}
+.pn-h:has(>.d-xt){flex-wrap:wrap;row-gap:9px}
+.pn-h>.d-nm{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.pn-h>.d-xt{order:3;flex:1 1 100%;display:flex;flex-wrap:wrap;gap:5px}
+.d-xt .xt-op{padding:4px 9px;font-size:11.5px;line-height:1.35;letter-spacing:0}
+@media(max-width:520px){.d-xt .xt-op{padding:4px 8px;font-size:11px}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
@@ -6972,11 +6983,11 @@ function xtraOf(e){const a=[];if(e&&e.half)a.push('half');(e&&Array.isArray(e.ex
 function xtraName(k){const x=XTRA.find(function(y){return y.k===k;});return x?x.ic+' '+x.nm:k;}
 function xtraFormBlock(e,halfOn){
   const sel=xtraOf(e||{});if(halfOn&&sel.indexOf('half')<0)sel.unshift('half');
-  const open=sel.length>0;
+  const open=true;   // (261127 운영-003 28) 늘 펼쳐 둠 — 이름 칸 바로 아래라 내려가서 펼치지 않게
   const ops=XTRA.map(function(x){const on=sel.indexOf(x.k)>=0;return '<button type="button" class="xt-op'+(on?' on':'')+'" data-k="'+x.k+'" onclick="xtraPick(this)">'+x.ic+' '+x.nm+(on?' ✓':'')+'</button>';}).join('');
   return '<div class="fg" id="xtWrap"><input type="hidden" id="f_xtra" value="'+sel.join(',')+'">'
     +'<button type="button" class="xt-fold" id="xtFold" onclick="xtraFold(1)" style="'+(open?'display:none':'')+'"><span>＋ <b>별도</b> · 반값 · BTS · 디카 …</span><span>있을 때만 ▸</span></button>'
-    +'<div class="xt-box" id="xtBox" style="'+(open?'':'display:none')+'"><div class="xt-hd"><span>별도 — 있는 것만 눌러요(여러 개)</span><span onclick="xtraFold(0)">접기 ▴</span></div><div class="xt-ops">'+ops+'</div></div></div>';
+    +'<div class="xt-box" id="xtBox" style="'+(open?'':'display:none')+'"><div class="xt-hd"><span>별도 — 있는 것만 눌러요(여러 개)</span></div><div class="xt-ops">'+ops+'</div></div></div>';
 }
 function xtraFold(o){const f=document.getElementById('xtFold'),b=document.getElementById('xtBox');if(f)f.style.display=o?'none':'';if(b)b.style.display=o?'':'none';xtraFoldLbl();}
 function xtraFoldLbl(){   // (261120) 접힌 줄에 고른 것 — 재예약처럼 반값이 켜진 채 접어도 보이게
@@ -6999,6 +7010,34 @@ var SUM={};   // var: 첫 화면 그리기가 이 줄보다 먼저 돌 수 있�
 function sumable(e){return !!e&&!e.priv&&!isExt(e)&&!noStat(e.label)&&e.label!=='pa_shoot';}
 // 특이사항(메모·별도)이 있는 예약만 ▾ 로 알아보게 한다 (XTRA 를 안 씀: 첫 화면 그리기가 먼저 돌 수 있음)
 function hasSpecial(e){return !!e&&(!!(e.note&&String(e.note).trim())||!!e.half||(Array.isArray(e.extra)&&e.extra.length>0));}
+// (261127 운영-003 28) 별도·메모 표시를 이름 옆에 — ½ 은 이름표가 이미 붙임 · XTRA 를 안 씀(첫 화면 그리기가 먼저 돌 수 있음)
+function xtIcons(e,cls){
+  if(!e)return '';
+  var M={bts:'🎬',dica:'📸',polar:'🖼️',cam:'📹'},a=Array.isArray(e.extra)?e.extra:[],s='';
+  ['bts','dica','polar','cam'].forEach(function(k){if(a.indexOf(k)>=0)s+=M[k];});
+  if(e.note&&String(e.note).trim())s+='📝';
+  return s?'<span class="'+(cls||'m-xi')+'">'+s+'</span>':'';
+}
+// (261127 운영-003 28) 상세 창 이름 옆 별도 단추 — 누르면 바로 켜고 끔(저장)
+function dXtHead(e,nm){
+  if(!e||e.priv)return nm;   // 예전 반값 줄과 같은 범위(개인·휴무 빼고)
+  const on=xtraOf(e),list=sumable(e)?XTRA:XTRA.filter(function(x){return x.k==='half';});   // 별도가 없는 일정(PA촬영·수빈 일정)은 예전처럼 반값만
+  return '<span class="d-nm">'+nm+'</span><span class="d-xt">'+list.map(function(x){const o=on.indexOf(x.k)>=0;return '<button type="button" class="xt-op'+(o?' on':'')+'" data-k="'+x.k+'" aria-pressed="'+o+'" onclick="event.stopPropagation();toggleXtra('+e.id+',\''+x.k+'\')">'+x.ic+' '+x.nm+(o?' ✓':'')+'</button>';}).join('')+'</span>';   // 이름·× 한 줄, 단추는 아랫줄 전체 폭
+}
+function dXtFocus(k){try{const b=document.querySelector('#pnh .d-xt .xt-op[data-k="'+k+'"]');if(b)b.focus({preventScroll:true});}catch(x){}}   // 다시 그린 뒤 누른 단추로 초점(키보드로 이어 누르기)
+function toggleXtra(id,k){   // 하나만 켜고 끄고 바로 저장(반값은 예전 반값 단추와 같은 길)
+  const e=evById(id);if(!e)return;
+  if(k==='half'){toggleHalf(id);dXtFocus(k);return;}
+  const sh=v2Shown(e,'extra',e.extra),was=Array.isArray(sh)&&sh.indexOf(k)>=0;   // 켤지 끌지는 화면에 보였던 값으로
+  const cur=Array.isArray(e.extra)?e.extra:[];
+  let ops=[];
+  if(!was){if(cur.indexOf(k)<0)ops=[{k:'uni',f:'extra',add:[k]}];}   // 켜기 = 합치기 — 같은 순간 다른 기기가 다른 별도를 켜도 엇갈리지 않음
+  else if(cur.indexOf(k)>=0){const a=XTRA.map(function(x){return x.k;}).filter(function(z){return z!=='half'&&z!==k&&cur.indexOf(z)>=0;});ops=[{k:'set',f:'extra',b:v2Val(e.extra),v:v2Val(a.length?a:undefined)}];}   // 끄기 — 그 사이 다른 기기가 바꾼 다른 별도는 그대로
+  if(ops.length){v2PushOps(e,ops);saveEvents();if(V2.synced)v2Rebuild('edit');}
+  if(curPage==='cal')renderBody();
+  if(curPage==='req')renderReq();
+  openD(id);dXtFocus(k);
+}
 function toggleSum(id,ds){const t=evById(id);if(t)id=t.id;SUM=(SUM&&SUM.id===id&&SUM.ds===ds)?{}:{id:id,ds:ds,fresh:1};renderBody();}   // (261120) 임시 번호로 눌려도 지금 번호로
 function sumEnd(e){if(e.allDay||!e.time)return '';const p=e.time.split(':').map(Number),m=p[0]*60+(p[1]||0)+Math.round((e.dur||0)*60);return pad(Math.floor(m/60)%24)+':'+pad(m%60);}
 function sumCard(e,noX){   // noX: 하루 창 안에서 펼칠 땐 ✕ 없이
@@ -7154,14 +7193,14 @@ function mCell(ds,dn,dim){
     if(multi){
       // 이름은 시작일 또는 주 시작(일요일)에만 → 나머지는 색 바만 이어짐
       const showName=!isSpanCont||dow===0;
-      const hs=showName&&sumable(e)&&hasSpecial(e),so=hs&&!!SUM&&SUM.id===e.id&&SUM.ds===ds;   // (261120) 종일·여러 날·자정 넘김도 이름이 보이는 칸에 ▾
-      spanHtml+=`<div class="m-bar m-span${isSpanCont?' m-cont':''}${hs?' m-hs':''}${so?' m-sopen':''}" data-id="${e.id}" style="background:${isNosh?NOSH_COLOR:L.color};color:${isNosh?NOSH_TEXT:lblTc(e.label)};${op}" onclick="event.stopPropagation();openD(${e.id})">${hs?`<span class="m-nm">${nameTag(e,L.name,1)}</span><span class="m-tg" role="button" aria-label="예약 요약" onclick="event.stopPropagation();toggleSum(${e.id},'${ds}')">${so?'▴':'▾'}</span>`:(showName?nameTag(e,L.name,1):'&nbsp;')}</div>`;
+      const hs=showName&&sumable(e)&&hasSpecial(e),so=false;   // (261120) 종일·여러 날·자정 넘김도 이름이 보이는 칸에 ▾
+      spanHtml+=`<div class="m-bar m-span${isSpanCont?' m-cont':''}${hs?' m-hs':''}${so?' m-sopen':''}" data-id="${e.id}" style="background:${isNosh?NOSH_COLOR:L.color};color:${isNosh?NOSH_TEXT:lblTc(e.label)};${op}" onclick="event.stopPropagation();openD(${e.id})">${hs?`<span class="m-nm">${nameTag(e,L.name,1)}${xtIcons(e)}</span>`:(showName?nameTag(e,L.name,1):'&nbsp;')}</div>`;
     }else{
       const mAlpha=e.allDay?'ff':'2b';            // 종일=꽉 찬 색, 시간 일정=옅은 파스텔 (261004 허브 톤)
       const mTxc=e.allDay?lblTc(e.label):'var(--tx)';
       const mStripe=(!e.allDay&&!isNosh)?`--lc:${L.color};`:'';   // 라벨 색은 왼쪽 띠로(.m-tm — 띠 두께·여백은 CSS, 폰에서 얇게)
-      const hs=sumable(e)&&hasSpecial(e),so=hs&&!!SUM&&SUM.id===e.id&&SUM.ds===ds;   // (261117 운영-003 22) 특이사항 있는 예약만 이름 오른쪽 ▾ — 누르면 그 주 아래 요약
-      inner+=`<div class="m-bar${mStripe?' m-tm':''}${hs?' m-hs':''}${so?' m-sopen':''}" data-id="${e.id}" style="background:${isNosh?NOSH_COLOR:L.color+mAlpha};color:${isNosh?NOSH_TEXT:mTxc};${mStripe}${op}" onclick="event.stopPropagation();openD(${e.id})">${hs?`<span class="m-nm">${nameTag(e,L.name,1)}</span><span class="m-tg" role="button" aria-label="예약 요약" onclick="event.stopPropagation();toggleSum(${e.id},'${ds}')">${so?'▴':'▾'}</span>`:nameTag(e,L.name,1)}</div>`;
+      const hs=sumable(e)&&hasSpecial(e),so=false;   // (261117 운영-003 22) 특이사항 있는 예약만 이름 오른쪽 ▾ — 누르면 그 주 아래 요약
+      inner+=`<div class="m-bar${mStripe?' m-tm':''}${hs?' m-hs':''}${so?' m-sopen':''}" data-id="${e.id}" style="background:${isNosh?NOSH_COLOR:L.color+mAlpha};color:${isNosh?NOSH_TEXT:mTxc};${mStripe}${op}" onclick="event.stopPropagation();openD(${e.id})">${hs?`<span class="m-nm">${nameTag(e,L.name,1)}${xtIcons(e)}</span>`:nameTag(e,L.name,1)}</div>`;
     }
   });
   return`<div class="mc${dim?' dim':''}${isT?' tdc':''}${dow===0?' mc-sun':dow===6?' mc-sat':''}" data-ds="${ds}" onclick="openDay('${ds}')"><div class="mc-hd"><div class="dn">${dn}</div>${dayTag(ds)}</div>${spanHtml}${inner}${paHtml}</div>`;   // (261119 운영-003 23) 알아야 하는 날 · (261120) 요일 색=칸 class · 날짜와 이름은 함께 붙어 다니는 머리줄
@@ -7228,10 +7267,10 @@ function openDay(ds){
     b+=`<div style="display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;margin-bottom:4px;background:${rowBg};cursor:pointer" onclick="closeP();openD(${e.id})">
       <div style="width:8px;height:8px;border-radius:50%;background:${dotC};flex-shrink:0;${isCancel?'opacity:.5;':(!isNosh&&!stActive(e.status)?'opacity:.7;':'')}"></div>
       <div style="flex:1;min-width:0;${op}">
-        <div style="font-size:11px;font-weight:700;color:var(--tx)">${nameTag(e,L.name)}</div>
+        <div style="font-size:11px;font-weight:700;color:var(--tx)">${nameTag(e,L.name)}${hs?xtIcons(e,'od-xi'):''}</div>
         <div style="font-size:9px;color:var(--mu);margin-top:1px">${e.time?e.time.slice(0,5)+' – '+addH(e.time,e.dur)+' ('+e.dur+'h)':L.name}</div>
-      </div>${hs?`<span class="m-tg od-tg" role="button" aria-label="예약 요약" onclick="event.stopPropagation();odSum(this)">▾</span>`:''}
-    </div>${hs?`<div class="od-sum" hidden>${sumCard(e,1)}</div>`:''}`;
+      </div>
+    </div>`;
   });
   b+=`<button class="sub-btn" style="margin-top:8px;width:100%" onclick="closeP();openAdd('${ds}')">+ 이 날 일정 추가</button>`;
   document.getElementById('pb').innerHTML=b;
@@ -7493,7 +7532,7 @@ function qzDownload(name){
 function openD(id){
   const e=evById(id);if(!e)return;
   const L=LABELS[e.label]||{name:'기타',color:'#9a9a9a'};
-  document.getElementById('pnh').innerHTML=`${esc(e.client||L.name)}<button class="px" onclick="closeP()">×</button>`;
+  document.getElementById('pnh').innerHTML=`${dXtHead(e,esc(e.client||L.name))}<button class="px" onclick="closeP()">×</button>`;   // (261127 운영-003 28) 이름 옆 별도
   const emj=noStat(e.label)?'':stEmoji(e.status);   // (261116 운영-003 21) 휴무·PA촬영엔 상태 이모지 없음
   const stb=noStat(e.label)&&stActive(e.status)?'':stActive(e.status)   // (261116 운영-003 21) 휴무·PA촬영은 상태 표시 없이 라벨만
     ?`<span class="badge bOK">${emj?emj+' ':''}${stName(e.status)}</span>`
@@ -7596,9 +7635,7 @@ function openD(id){
     b+=retRow(e);   // 세밀보정본 추가 장수 (261103)
     b+=`</div>`;
   }
-  if(!e.priv)b+=`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--bd);margin-top:8px">
-    <span style="font-size:11px;color:var(--tx);flex:1">½ 반값으로 진행</span>
-    <button onclick="toggleHalf(${e.id})" style="padding:4px 12px;border:none;border-radius:20px;font-size:10px;font-weight:700;cursor:pointer;${e.half?'background:var(--R);color:#fff':'background:var(--sf2);color:var(--mu);border:1px solid var(--bd)'}">${e.half?'반값':'정가'}</button></div>`;
+  // (261127 운영-003 28) 반값 켜고 끄기는 이름 옆 별도 단추로 옮김
   if(stActive(e.status)&&e.status!=='nosh')b+=`<div class="act-row" style="margin-top:10px"><button class="btn-ng" style="flex:1" onclick="askNosh(${e.id})">🚫 노쇼 처리</button></div>`;
   if(e.status==='nosh')b+=`<div class="act-row" style="margin-top:10px"><button class="btn-ok" style="flex:1;background:#c8a456" onclick="startRebook(${e.id})">🔁 재예약 만들기</button></div>`;
   b+=`<button class="btn-del" style="background:var(--sf2);color:var(--tx);border:1px solid var(--bd);margin-bottom:4px" onclick="closeP();openEdit(${e.id})">✏️ 편집</button>`;
@@ -7875,12 +7912,12 @@ function openAdd(ds){
   const chips=Object.entries(LABELS).map(([k,v])=>`<div class="label-chip${k===lastLabel?' sel':''}" data-lb="${k}" style="background:${v.color};color:${lblTc(k)}${k===lastLabel?';border-color:rgba(0,0,0,.35)':''}" onclick="selLbl('${k}',this)">${v.name}</div>`).join('');
   document.getElementById('pb').innerHTML=`
     <div class="fg"><label>고객명 <span style="color:#c4763a">*</span> <span style="color:var(--mu);font-weight:400;font-size:10px">(예약문구 붙여넣으면 날짜·시간 자동입력)</span></label><input type="text" id="f_c" placeholder="이름 (필수) — 예: 홍길동님7/15 14~16시" oninput="v2AutoIn(this,event)" onpaste="setTimeout(()=>tryAutofill(this,'paste'),0)" onchange="tryAutofill(this,'leave')"></div>
+    ${xtraFormBlock(null)}
     ${timeFormBlock(ds,'10:00',ds,'12:00',2)}
     <div class="fg"><label>라벨</label><div class="label-grid">${chips}</div></div>
     ${amountFormBlock(null)}
     <div class="fg"><label>인스타 아이디</label><input type="text" id="f_p" placeholder="@instagram_id"></div>
     <div class="fg"><label>메모</label><textarea id="f_n" rows="2" placeholder="특이사항"></textarea></div>
-    ${xtraFormBlock(null)}
     <div class="fg"><label>상태</label>
       <select id="f_s" onchange="onStatusPick()">${stOptions('booked')}</select>
     </div>
@@ -8028,12 +8065,12 @@ function openEdit(id){
   document.getElementById('pnh').innerHTML=`일정 편집<button class="px" onclick="closeP()">×</button>`;
   document.getElementById('pb').innerHTML=`
     <div class="fg"><label>고객명 <span style="color:#c4763a">*</span></label><input type="text" id="f_c" value="${e.client||''}" oninput="v2AutoIn(this,event)" onchange="tryAutofill(this,'leave')"></div>
+    ${xtraFormBlock(e)}
     ${timeFormBlock(e.date,st,endDate,endTime,durSel)}
     <div class="fg"><label>라벨</label><div class="label-grid">${chips}</div></div>
     ${amountFormBlock(e)}
     <div class="fg"><label>인스타 아이디</label><input type="text" id="f_p" value="${e.insta||e.phone||''}" placeholder="@instagram_id"></div>
     <div class="fg"><label>메모</label><textarea id="f_n" rows="2">${e.note||''}</textarea></div>
-    ${xtraFormBlock(e)}
     <div class="fg"><label>상태</label>
       <select id="f_s" onchange="onStatusPick()">${stOptions(e.status)}</select>
     </div>
