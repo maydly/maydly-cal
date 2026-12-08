@@ -5896,13 +5896,15 @@ const KR_MYEONGJEOL=['2026-02-17','2026-09-25','2027-02-07','2027-09-15'];
 const SUN_HOL_LATE_CLOSE=true;
 // 그날의 빨간날 판정은 여기 한 곳. 공개 데이터·대시보드 빈자리·예전 다운로드가 모두 이걸 쓴다.
 //  closed: 명절 당일 휴무
-//  late:   막타임(20~22) 마감 — 다음날이 빨간날(단 다음날이 금요일 빨간날이면 제외) 또는 빨간날 일요일
+//  late:   막타임(20~22) 마감 — 다음날이 빨간날 또는 빨간날 일요일
+//  (261208 운영-003 30) «다음날이 금요일 빨간날이면 제외»를 없앰 — 금요일 빨간날 전날(목)도 막타임 닫고 첫타임 11시로 당김
+//    (명진 «12/25일은 빨간날이라 12/24일 20-22시는 막혀야 하고 11-13시가 열려야» «반영햐» — 260929 결정판의 «금=목 평소대로»를 바꿈)
 //  pull:   수·목 첫타임을 11시로 당김 — 다음날이 빨간날이고 그날 자체는 빨간날이 아닐 때만
 //  PREHOL_EXCEPT 날짜는 late·pull 둘 다 없음(평소와 같음)
 function holRule(ds){
   if(KR_MYEONGJEOL.includes(ds))return{closed:true,late:false,pull:false};
   const dow=dowOf(ds),isHol=KR_HOLIDAYS.includes(ds),nx=addDays(ds,1);
-  const pre=KR_HOLIDAYS.includes(nx)&&dowOf(nx)!==5&&!PREHOL_EXCEPT.includes(ds);
+  const pre=KR_HOLIDAYS.includes(nx)&&!PREHOL_EXCEPT.includes(ds);
   const late=pre||(SUN_HOL_LATE_CLOSE&&dow===0&&isHol&&!PREHOL_EXCEPT.includes(ds));
   const pull=pre&&!isHol&&(dow===3||dow===4);
   return{closed:false,late:late,pull:pull};
