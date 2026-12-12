@@ -6778,6 +6778,98 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)refl
 // 옛 시트(모델 정리·스케줄)에 있던 인스타 아이디와 노쇼/취소 이력을, 이미 등록된 일정에 채운다.
 // 새 일정을 만들지 않고 기존 건만 고친다. id가 어긋났을 때를 대비해 날짜까지 대조한 뒤 적용한다.
 const BACKFILL_KEYS=['insta','status','noshReason','note','amount','half','date'];   // date = 잘못 저장된 날짜 교정용
+// ── (261212 운영-003 31) 회사 근무 기록 넣기(panda) ──
+//   · PA촬영 일정 중 이름이 «스튜디오»·«스튜디오(재택)»인 것 → panda (분류·나머지 칸은 그대로)
+//   · 근무 기록 파일(«YYYY-MM-DD HH:MM ~ YYYY-MM-DD HH:MM» 또는 «YYYY-MM-DD ~ YYYY-MM-DD» 줄로 시작하는 덩어리, 빈 줄로 나눔) → PA촬영 · panda · 메모=파일 내용 그대로
+//   · 같은 날짜·시작·길이의 PA촬영이 이미 있으면 새로 안 넣고 메모만(비었거나 파일 내용에 들어 있을 때만) 채움 — 두 번 눌러도 두 번 안 들어감
+//   · 파일 내용은 이 기기에서만 읽는다(코드·공개 저장소에 근무 기록 없음). 되돌리기는 위 «최근 가져오기 되돌리기»
+const PND_NAME='panda',PND_OLD=['스튜디오','스튜디오(재택)'];
+function pndEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pndHours(d1,t1,d2,t2){const a=d1.split('-').map(Number),b=d2.split('-').map(Number),x=t1.split(':').map(Number),y=t2.split(':').map(Number);return Math.round((Date.UTC(b[0],b[1]-1,b[2],y[0],y[1])-Date.UTC(a[0],a[1]-1,a[2],x[0],x[1]))/36e5*100)/100;}
+function pndParse(raw){
+  const items=[],bad=[];
+  String(raw||'').replace(/\r\n?/g,'\n').split(/\n[ \t]*\n/).forEach(function(b){
+    const L=b.split('\n').map(function(x){return x.replace(/\s+$/,'');}).filter(function(x){return x.trim()!=='';});
+    if(!L.length)return;
+    const h=L[0].trim(),note=L.slice(1).join('\n').trim();
+    let m=/^(\d{4}-\d{2}-\d{2})\s+(\d{1,2}:\d{2})\s*~\s*(\d{4}-\d{2}-\d{2})\s+(\d{1,2}:\d{2})$/.exec(h);
+    if(m){
+      const t1=m[2].padStart(5,'0'),t2=m[4].padStart(5,'0'),dur=pndHours(m[1],t1,m[3],t2);
+      if(!(dur>0&&dur<72)){bad.push(h);return;}
+      items.push({date:m[1],time:t1,dur:dur,allDay:false,note:note});return;
+    }
+    m=/^(\d{4}-\d{2}-\d{2})\s*~\s*(\d{4}-\d{2}-\d{2})$/.exec(h);
+    if(m){
+      const days=Math.round(pndHours(m[1],'00:00',m[2],'00:00')/24)+1;   // 끝나는 날까지 포함
+      if(!(days>=1&&days<=62)){bad.push(h);return;}
+      items.push({date:m[1],time:null,dur:days*24,allDay:true,note:note});return;
+    }
+    bad.push(h);
+  });
+  return{items:items,bad:bad};
+}
+function pndSame(e,it){return !!e&&!(e.id>=90000)&&e.label==='pa_shoot'&&e.date===it.date&&!!e.allDay===!!it.allDay&&(it.allDay||(e.time||'')===it.time)&&Math.abs(Number(e.dur||0)-it.dur)<0.01;}   // 종일도 길이까지 같아야 같은 일정(코덱스 261212)
+function pndPlan(items0){
+  // 파일 안에 같은 날짜·시작·길이 덩어리가 둘 이상이면 메모를 합쳐 하나로(뒤 덩어리 내용이 버려지지 않게 — 코덱스 261212)
+  const items=[],seenK={};
+  (items0||[]).forEach(function(it){const k=it.date+'|'+(it.time||'')+'|'+(it.allDay?1:0)+'|'+it.dur;if(seenK[k]){const a=seenK[k];if(it.note&&a.note.indexOf(it.note)<0)a.note=(a.note?a.note+'\n\n':'')+it.note;return;}const c={date:it.date,time:it.time,dur:it.dur,allDay:it.allDay,note:it.note};seenK[k]=c;items.push(c);});
+  const ren=maydlyEvents.filter(function(e){return !!e&&!(e.id>=90000)&&e.label==='pa_shoot'&&PND_OLD.indexOf(String(e.client==null?'':e.client).trim())>=0;});
+  const add=[],fill=[],keep=[];
+  items.forEach(function(it){
+    const hit=maydlyEvents.filter(function(e){return pndSame(e,it);});
+    if(!hit.length){add.push(it);return;}
+    const e=hit[0],cur=String(e.note||'').trim();
+    if(cur===it.note)keep.push({e:e,it:it,why:'메모가 이미 같음'});
+    else if(!cur||it.note.indexOf(cur)>=0)fill.push({e:e,it:it});
+    else keep.push({e:e,it:it,why:'메모가 달라 그대로 둠'});
+  });
+  return{ren:ren,add:add,fill:fill,keep:keep};
+}
+function pndDay(ds){const W='일월화수목금토',p=ds.split('-').map(Number);return p[1]+'/'+p[2]+'('+W[new Date(p[0],p[1]-1,p[2]).getDay()]+')';}
+function pndLine(it){
+  const first=(it.note.split('\n').filter(function(x){return /^- /.test(x);})[0]||it.note.split('\n')[0]||'').replace(/^- /,'');
+  const when=it.allDay?pndDay(it.date)+' 종일 '+Math.round(it.dur/24)+'일':pndDay(it.date)+' '+it.time+' · '+(Math.round(it.dur*100)/100)+'시간';
+  return '<div style="padding:3px 0;border-bottom:1px solid var(--bd)"><b>'+pndEsc(when)+'</b> <span style="color:var(--mu)">'+pndEsc(first)+'</span></div>';
+}
+function pndFile(inp){
+  const f=inp&&inp.files&&inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=function(){const el=document.getElementById('pnd-text');if(el)el.value=String(r.result||'');pndPreview();};
+  r.onerror=function(){const res=document.getElementById('pnd-result');if(res){res.className='import-result err';res.textContent='파일을 읽지 못했어요. 내용을 아래 칸에 붙여넣어 주세요.';}};
+  r.readAsText(f,'utf-8');
+}
+function pndPreview(){
+  const res=document.getElementById('pnd-result');if(!res)return;
+  const el=document.getElementById('pnd-text'),p=pndParse(el?el.value:''),plan=pndPlan(p.items);
+  let h='<b>이름 «스튜디오» → panda '+plan.ren.length+'건 · 새로 넣기 '+plan.add.length+'건 · 메모 채우기 '+plan.fill.length+'건</b>';
+  if(plan.keep.length)h+='<br><span style="color:var(--mu)">이미 있어 그대로 두는 일정 '+plan.keep.length+'건</span>';
+  if(p.bad.length)h+='<br><span style="color:#c9372c">날짜 줄을 못 읽어 건너뛰는 덩어리 '+p.bad.length+'개: '+pndEsc(p.bad.slice(0,3).join(' / '))+'</span>';
+  if(plan.add.length)h+='<div style="max-height:260px;overflow:auto;margin-top:8px;font-size:12px">'+plan.add.map(pndLine).join('')+'</div>';
+  if(!plan.ren.length&&!plan.add.length&&!plan.fill.length)h='바꿀 것이 없어요 — 이미 다 들어가 있어요.';
+  res.className='import-result '+(plan.ren.length||plan.add.length||plan.fill.length?'ok':'');
+  res.innerHTML=h;
+}
+function pndApply(){
+  const res=document.getElementById('pnd-result');
+  try{
+    const el=document.getElementById('pnd-text'),p=pndParse(el?el.value:''),plan=pndPlan(p.items);
+    if(!plan.ren.length&&!plan.add.length&&!plan.fill.length){if(res){res.className='import-result';res.textContent='바꿀 것이 없어요 — 이미 다 들어가 있어요.';}return;}
+    if(!confirm('이렇게 바꿀까요?\n\n· PA촬영 이름 «스튜디오» → panda '+plan.ren.length+'건\n· 근무 기록 새로 넣기 '+plan.add.length+'건\n· 이미 있던 일정 메모 채우기 '+plan.fill.length+'건'+(p.bad.length?'\n· 날짜 줄을 못 읽은 '+p.bad.length+'개는 건너뜀':'')+'\n\n잘못되면 위의 «최근 가져오기 되돌리기»로 되돌릴 수 있어요.'))return;
+    pushUndoSnapshot();   // 바로 다음 저장이 만든 것만 되돌리기 기록(3초 안)
+    const now=new Date().toISOString();
+    plan.ren.forEach(function(e){e.client=PND_NAME;});
+    plan.fill.forEach(function(x){x.e.note=x.it.note;});
+    plan.add.forEach(function(it){
+      maydlyEvents.push({id:v2NewId(),label:'pa_shoot',date:it.date,time:it.time,dur:it.dur,allDay:it.allDay,repeat:'none',status:'booked',client:PND_NAME,insta:null,note:it.note,priv:false,dlvBasic:null,dlvBuy:null,createdAt:now});
+    });
+    saveEvents();
+    try{if(curPage==='cal')renderBody();buildNav();}catch(_){}
+    if(el)el.value='';
+    const fi=document.getElementById('pnd-file');if(fi)fi.value='';
+    if(res){res.className='import-result ok';res.innerHTML='✓ 이름 '+plan.ren.length+'건 · 새로 '+plan.add.length+'건 · 메모 '+plan.fill.length+'건 — 올리는 중이에요. 잘못됐으면 위의 「최근 가져오기 되돌리기」로 되돌리세요.';}
+    toast('panda 정리 완료');
+  }catch(err){if(res){res.className='import-result err';res.textContent='넣기 실패: '+err.message;}}
+}
 function backfillParse(){
   const el=document.getElementById('backfill-json');
   const raw=(el&&el.value||'').trim();
@@ -7574,7 +7666,7 @@ function openD(id){
   if(e.repeat&&e.repeat!=='none')b+=`<div class="det-r"><span class="det-l">🔁 반복</span>${repeatLabel(e.date,e.repeat)}</div>`;
   if(e.client)b+=`<div class="det-r"><span class="det-l">👤 고객</span>${esc(e.client)}</div>`;
   if(e.insta||e.phone)b+=`<div class="det-r"><span class="det-l">📷 인스타</span>${esc(e.insta||e.phone)}</div>`;
-  if(e.note)b+=`<div class="det-r"><span class="det-l">📝 메모</span>${esc(e.note)}</div>`;
+  if(e.note)b+=`<div class="det-r"><span class="det-l">📝 메모</span><span style="white-space:pre-line">${esc(e.note)}</span></div>`;   // (261212 운영-003 31) 메모 줄바꿈을 그대로 보임(근무 기록 메모가 한 덩어리로 붙어 보였음)
   {const xs=xtraOf(e).filter(k=>k!=='half');if(xs.length)b+=`<div class="det-r"><span class="det-l">➕ 별도</span>${xs.map(xtraName).join(' · ')}</div>`;}   // (261117 운영-003 22)
   b+=`<div class="det-r"><span class="det-l">🕓 등록</span>${e.createdAt?fmtCreated(e.createdAt):'<span style="color:var(--mu)">기록 없음 (9/29 이전에 등록한 일정)</span>'}</div>`;
   if(!NO_PRICE_LABELS.includes(e.label)){
@@ -8450,6 +8542,18 @@ function renderImport(){
         되돌리기 전 현재 상태도 백업 파일로 자동 저장돼요.</p>
         <button class="sub-btn" style="margin-top:8px;background:#c8a456;color:#fff" onclick="undoImport()">↩️ 최근 가져오기 되돌리기</button>
         <div id="import-undo-result" class="import-result"></div>
+      </div>
+      <div class="import-box" style="border-color:#c9c0e6;background:#fbfaff">
+        <h3>🗂 회사 근무 기록 넣기 (panda)</h3>
+        <p>회사 근무 기록 파일(.txt)을 고르면 미리보기가 나와요. 「넣기」를 누르면 <strong>PA촬영 · 이름 panda</strong>로 들어가고, 메모에는 파일에 적힌 내용이 그대로 들어가요.<br>
+        <span style="color:var(--mu)">같은 날짜·시작·길이의 PA촬영 일정이 이미 있으면 새로 넣지 않고 메모만 채워요. 이름이 «스튜디오»인 PA촬영 일정도 함께 panda로 바꿔요.</span></p>
+        <input type="file" id="pnd-file" accept=".txt,text/plain" onchange="pndFile(this)" style="font-size:13px;max-width:100%">
+        <textarea id="pnd-text" placeholder="또는 파일 내용을 여기에 붙여넣기"></textarea>
+        <div class="act-row" style="margin-top:8px">
+          <button class="sub-btn" style="flex:1;background:var(--sf2);color:var(--tx);border:1px solid var(--bd)" onclick="pndPreview()">🔍 미리보기</button>
+          <button class="sub-btn" style="flex:1;background:#7050c0" onclick="pndApply()">넣기</button>
+        </div>
+        <div id="pnd-result" class="import-result"></div>
       </div>
       <div class="import-box" style="border-color:#a9dcc3;background:#f7fcf9">
         <h3>🧩 과거 자료 채우기 (인스타 · 상태)</h3>
