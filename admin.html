@@ -246,6 +246,10 @@ body{font-family:-apple-system,'Pretendard','Apple SD Gothic Neo',sans-serif;hei
 .import-result{margin-top:10px;font-size:11px;padding:8px 12px;border-radius:var(--r);display:none}
 .import-result.ok{background:rgba(106,184,122,.12);color:var(--ok);display:block}
 .import-result.err{background:rgba(200,96,96,.08);color:var(--ng);display:block}
+.wl-q{margin-top:10px;font-size:12.5px;line-height:1.55}
+.wl-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--bd)}
+.wl-row span{flex:1 1 220px;min-width:0;word-break:keep-all}
+.wl-row .sub-btn{width:auto;flex:0 0 auto;min-height:36px;padding:6px 12px;font-size:12.5px;margin:0}
 
 /* STORAGE INFO */
 .storage-bar{padding:10px 12px;border-top:1px solid var(--bd);margin-top:8px}
@@ -4146,6 +4150,7 @@ function v2AfterFirst(){
   if(V2.emptyDoc)toast('클라우드에 일정 기록이 비어 있어요');
   else toast('최신 불러옴 ('+maydlyEvents.length+')');
   setTimeout(v2RescueCheck,400);
+  setTimeout(function(){try{wlAuto('first');}catch(e){console.warn('wl',e);}},2500);   // (운영-003 32) 회사 근무 기록 자동 받기
   // 공개표 날짜가 오늘이 아니면(하루 내내 저장이 없었음) 공개표만 다시 만든다 — 하루 한 번
   const day=kstToday();
   if(!V2.emptyDoc&&V2.meta.pubDay!==day&&V2.pubRefreshDay!==day&&!V2.ob.length){V2.pubRefreshDay=day;setTimeout(function(){if(!V2.ob.length&&V2.meta.pubDay!==kstToday()){if(v2CanFlush())v2Flush('day');else{v2ForceWant('day');v2Schedule(1500);}}},1500);}
@@ -6870,6 +6875,159 @@ function pndApply(){
     toast('panda 정리 완료');
   }catch(err){if(res){res.className='import-result err';res.textContent='넣기 실패: '+err.message;}}
 }
+// ── 운영-003 32 회사 근무 기록 자동 받기 (명진 261214 «12월부터는 회사 허브캘린더에 출근 기록을 자동으로 가져올수 있나?» → «응» «응») ──
+// 맥북이 하루 여러 번 회사 업무 허브에서 명진 본인 근무 기록만(12/1부터) 받아 짧게 줄여 mj_cal/worklog_in 에 올려 둔다.
+// 이 캘린더가 명진 로그인으로 열리면(처음 최신을 받은 뒤) 그 칸을 한 번 읽어 PA촬영 · panda 일정으로 넣고 평소 저장 엔진으로 저장한다.
+//  · 열쇠 uid = 'wl' + 회사 기록 번호 → 두 기기가 같이 넣어도 하나(엔진이 같은 uid 넣기를 «이미 있음»으로 처리)
+//  · wlSig = 우리가 넣은 날짜·시작·길이·메모의 지문 → 회사에서 고쳤고 캘린더에서 손대지 않았으면 따라 고침, 손댔으면 그대로 두고 가져오기 화면에서 물어봄
+//  · 캘린더에서 지운 근무 일정(서버의 지운 표시)은 다시 넣지 않음 → mj_cal/worklog_skip 에 기억(지운 표시는 30일 뒤 사라지므로)
+//  · 회사에서 없어진 기록은 저절로 지우지 않고 가져오기 화면에서 물어봄 · 받은 칸이 비었거나 못 읽으면 아무것도 안 함
+//  · 수빈 로그인 기기는 넣지 않음(보기만) · 근무 기록 원문은 코드에 없음
+const WL_DOC='mj_cal/worklog_in',WL_SKIP='mj_cal/worklog_skip',WL_OWNER='bucket0825@gmail.com';
+const WL={inb:null,skip:{},skipOk:false,at:0,busy:false,res:null,err:'',tries:0};
+function wlUid(id){return 'wl'+String(id||'').replace(/[^0-9a-f]/gi,'').toLowerCase();}
+function wlIsWl(e){return !!(e&&e.uid&&String(e.uid).indexOf('wl')===0&&!(e.id>=90000));}
+function wlHash(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h.toString(36)+'.'+s.length.toString(36);}
+function wlSigOf(x){return wlHash([x.date||'',x.time||'',(Math.round(Number(x.dur||0)*1e4)/1e4).toFixed(4),x.note||''].join('|'));}
+function wlIsMj(){const em=((window.MJCAL&&window.MJCAL.user&&window.MJCAL.user.email)||'').toLowerCase();return em===WL_OWNER;}
+function wlTo(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error('시간 초과'));},ms);})]);}
+async function wlRead(p){
+  const r=await wlTo(window.MJCAL.getServer(p),15000);
+  if(!r||!r.exists||!r.data||typeof r.data.blob!=='string')return null;
+  return JSON.parse(r.data.blob);
+}
+// 기억 칸은 «더하기»만 — 서버 것을 다시 읽어 합친 뒤 쓴다(두 기기가 겹쳐도 지운 표시 30일 안에 다시 채워짐) · 못 읽었으면 쓰지 않음
+async function wlSkipSave(){
+  if(!WL.skipOk||!(window.MJCAL&&window.MJCAL.put))return;
+  try{const cur=await wlRead(WL_SKIP);const m=Object.assign({},(cur&&cur.skip&&typeof cur.skip==='object')?cur.skip:{},WL.skip);WL.skip=m;await window.MJCAL.put(WL_SKIP,{skip:m,at:new Date().toISOString()});}
+  catch(e){console.warn('wl skip',e);}
+}
+function wlRecOk(r){return !!(r&&r.id&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')&&/^\d{2}:\d{2}$/.test(r.time||'')&&Number(r.dur)>0&&Number(r.dur)<=48);}
+function wlItOf(r){return{date:r.date,time:r.time,dur:Number(r.dur),note:String(r.note||'')};}
+// 받은 기록 ↔ 지금 일정 → 할 일(넣기·따라 고치기·물어볼 것)
+function wlPlan(inb,skip){
+  const out={add:[],upd:[],kept:[],gone:[],skipNew:[],same:0,okN:0};
+  if(!inb||!Array.isArray(inb.recs))return out;
+  skip=skip||{};
+  const tomb=v2TombParse(V2.tombS||'');
+  const byUid=new Map();maydlyEvents.forEach(function(e){if(wlIsWl(e)&&!byUid.has(e.uid))byUid.set(e.uid,e);});
+  const seen=new Set();
+  inb.recs.forEach(function(r){
+    if(!wlRecOk(r))return;
+    const u=wlUid(r.id);if(seen.has(u))return;seen.add(u);
+    const it=wlItOf(r),sig=wlSigOf(it),e=byUid.get(u);
+    if(!e){
+      if(skip[u]==='del')return;
+      if(tomb.has(u)){out.skipNew.push(u);return;}   // 캘린더에서 지운 근무 일정 — 다시 넣지 않음
+      // 파일로 먼저 넣은 같은 일정(같은 날짜·시작·길이 PA촬영 · 회사 열쇠 없음)이면 넣지 않음
+      if(maydlyEvents.some(function(x){return x&&!wlIsWl(x)&&pndSame(x,{date:it.date,time:it.time,dur:it.dur,allDay:false});})){out.same++;return;}
+      out.add.push({u:u,it:it,sig:sig});return;
+    }
+    if(e.wlSig===sig){out.okN++;return;}
+    if(wlSigOf({date:e.date,time:e.time,dur:e.dur,note:e.note})===e.wlSig)out.upd.push({e:e,it:it,sig:sig});   // 캘린더에서 손대지 않음 → 회사 기록 따라 고침
+    else out.kept.push({e:e,it:it,sig:sig});   // 캘린더에서 고친 일정 — 물어봄
+  });
+  // 회사에서 없어진 기록 — 받은 기록이 하나도 없으면(받기 이상) 묻지 않음 · 진행 중·시간 이상으로 빠진 기록도 «있음»
+  if(!inb.recs.length)return out;
+  const live=new Set((inb.open||[]).map(wlUid));(inb.bad||[]).forEach(function(b){if(b&&b.id)live.add(wlUid(b.id));});
+  byUid.forEach(function(e,u){
+    if(seen.has(u)||live.has(u)||skip[u]==='keep')return;
+    if(inb.from&&e.date<inb.from)return;
+    out.gone.push(e);
+  });
+  if(out.gone.length>3&&out.gone.length>inb.recs.length){out.suspect=out.gone.length;out.gone=[];}   // 한꺼번에 많이 빠짐 — 받기 이상으로 보고 묻지 않음
+  return out;
+}
+function wlRedraw(){try{if(typeof curPage!=='undefined'&&curPage==='cal')renderBody();buildNav();}catch(_){}}
+function wlApply(plan){
+  const n=plan.add.length+plan.upd.length;if(!n)return 0;
+  // «최근 가져오기 되돌리기» 칸은 쓰지 않는다(코덱스 261214 — 되돌린 회사 수정이 다음 확인 때 다시 들어가고, 손으로 한 가져오기 되돌리기 기록을 덮음) · 자동 일정은 하나씩 지우면 다시 안 들어옴
+  const now=new Date().toISOString();
+  plan.add.forEach(function(a){
+    maydlyEvents.push({id:v2NewId(),uid:a.u,label:'pa_shoot',date:a.it.date,time:a.it.time,dur:a.it.dur,allDay:false,repeat:'none',status:'booked',client:'panda',insta:null,note:a.it.note,priv:false,dlvBasic:null,dlvBuy:null,createdAt:now,wlSig:a.sig});
+  });
+  plan.upd.forEach(function(x){const e=x.e;e.date=x.it.date;e.time=x.it.time;e.dur=x.it.dur;e.note=x.it.note;e.wlSig=x.sig;});
+  saveEvents();wlRedraw();
+  return n;
+}
+function wlLater(why){if(WL.tries++<20)setTimeout(function(){wlAuto(why);},15000);}
+async function wlAuto(why){
+  if(WL.busy)return;
+  if(!wlIsMj())return;   // 명진 로그인 기기만 넣음
+  if(!(V2.synced&&!V2.outdated&&!V2.hardErr&&window.MJCAL&&typeof window.MJCAL.getServer==='function')){wlLater(why);return;}
+  if(V2.ob.length||V2.flushing){wlLater(why);return;}   // 올릴 것이 남아 있으면 다 올린 뒤에
+  WL.busy=true;
+  try{
+    const two=await Promise.all([wlRead(WL_DOC),wlRead(WL_SKIP).then(function(v){return{ok:true,v:v};},function(){return{ok:false,v:null};})]);
+    const inb=two[0],sk=two[1].v;
+    WL.inb=inb&&Array.isArray(inb.recs)?inb:null;WL.skipOk=two[1].ok;WL.skip=(sk&&sk.skip&&typeof sk.skip==='object')?sk.skip:{};WL.at=Date.now();WL.err='';
+    if(!WL.inb){WL.res=null;wlPaint();return;}
+    // 여기부터 저장까지 한 번에(기다림 없이) — 그 사이 다른 기기 판이 들어와 일정 목록이 바뀌어도 섞이지 않게
+    const plan=wlPlan(WL.inb,WL.skip);
+    if(plan.skipNew.length){plan.skipNew.forEach(function(u){WL.skip[u]='del';});wlSkipSave();}
+    const n=wlApply(plan);
+    WL.res=wlPlan(WL.inb,WL.skip);WL.res.added=plan.add.length;WL.res.fixed=plan.upd.length;
+    if(n){const a=[];if(plan.add.length)a.push('새로 '+plan.add.length+'건');if(plan.upd.length)a.push('고친 것 '+plan.upd.length+'건');toast('회사 근무 기록 '+a.join(' · ')+' 넣었어요',4000);}
+    else if(WL.res.gone.length+WL.res.kept.length&&why!=='vis')toast('회사 근무 기록 — 확인할 것 '+(WL.res.gone.length+WL.res.kept.length)+'건 (가져오기 화면)',4000);
+    wlPaint();
+  }catch(e){WL.err=String((e&&e.message)||e);wlPaint();}
+  finally{WL.busy=false;}
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&WL.at&&Date.now()-WL.at>3*3600e3)setTimeout(function(){wlAuto('vis');},3000);});
+// ── 가져오기 화면 «회사 근무 기록 자동 받기» 칸 ──
+function wlHM(m){m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function wlLine(x){
+  const t=(x.time||'00:00').split(':'),s=(+t[0])*60+(+t[1]),e=s+Math.round(Number(x.dur||0)*60);
+  const d=new Date(x.date+'T00:00:00'),dw='일월화수목금토'.charAt(d.getDay());
+  return (+x.date.slice(5,7))+'/'+(+x.date.slice(8,10))+'('+dw+') '+x.time+'~'+wlHM(e)+(e>=1440?'(다음 날)':'')+' · '+String(x.note||'').split('\n')[0];
+}
+function wlWhen(iso){const d=new Date(iso);if(isNaN(d))return'?';return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function wlPaint(){
+  const st=document.getElementById('wl-stat'),ls=document.getElementById('wl-list');if(!st||!ls)return;
+  const inb=WL.inb;
+  if(WL.err){st.className='import-result err';st.textContent='받아 둔 기록을 못 읽었어요 — '+WL.err+' (잠시 뒤 «지금 다시 확인»)';}
+  else if(!wlIsMj()){st.className='import-result ok';st.textContent='명진 로그인 기기에서 열 때 들어가요.';}
+  else if(!inb){st.className='import-result ok';st.textContent=WL.at?'아직 맥북이 받아 둔 기록이 없어요.':'확인하는 중이에요…';}
+  else{
+    const age=Date.now()-Date.parse(inb.at||0),n=maydlyEvents.filter(wlIsWl).length;
+    let t='맥북이 받은 때 '+wlWhen(inb.at)+' · '+(+String(inb.from||'').slice(5,7))+'/'+(+String(inb.from||'').slice(8,10))+'부터 회사 기록 '+inb.recs.length+'건 · 캘린더에 들어간 것 '+n+'건';
+    if(inb.open&&inb.open.length)t+=' · 진행 중 '+inb.open.length+'건은 끝나면 들어가요';
+    if(inb.bad&&inb.bad.length)t+=' · 시간이 이상한 '+inb.bad.length+'건은 건너뜀';
+    if(WL.res&&WL.res.suspect)t+=' · ⚠ 회사 기록이 한꺼번에 '+WL.res.suspect+'건 빠져 보여서 아무것도 묻거나 지우지 않았어요(다음에 다시 봐요)';
+    if(age>48*3600e3){st.className='import-result err';st.textContent='⚠ 맥북이 '+Math.floor(age/864e5)+'일째 새로 못 받았어요 — 맥북이 켜져 있으면 다시 받아요. ('+t+')';}
+    else{st.className='import-result ok';st.textContent=t;}
+  }
+  const R=WL.res;let h='';
+  if(R&&R.gone.length){
+    h+='<div class="wl-q"><b>회사 기록에서 없어진 근무 일정 '+R.gone.length+'건</b> — 캘린더에서도 지울까요?';
+    R.gone.forEach(function(e){h+='<div class="wl-row"><span>'+esc(wlLine(e))+'</span><button class="sub-btn" style="background:var(--ng)" onclick="wlGoneDo(\''+e.uid+'\',\'del\')">지우기</button><button class="sub-btn" style="background:var(--sf2);color:var(--tx);border:1px solid var(--bd)" onclick="wlGoneDo(\''+e.uid+'\',\'keep\')">그대로 두기</button></div>';});
+    h+='</div>';
+  }
+  if(R&&R.kept.length){
+    h+='<div class="wl-q"><b>회사에서 고쳤는데 캘린더에서도 고친 일정 '+R.kept.length+'건</b> — 어느 쪽으로 둘까요?';
+    R.kept.forEach(function(x){h+='<div class="wl-row"><span>지금: '+esc(wlLine(x.e))+'<br>회사: '+esc(wlLine(x.it))+'</span><button class="sub-btn" style="background:#3d7a52" onclick="wlKeptDo(\''+x.e.uid+'\',\'co\')">회사 기록으로</button><button class="sub-btn" style="background:var(--sf2);color:var(--tx);border:1px solid var(--bd)" onclick="wlKeptDo(\''+x.e.uid+'\',\'mine\')">지금 그대로</button></div>';});
+    h+='</div>';
+  }
+  ls.innerHTML=h;
+}
+function wlGoneDo(u,act){
+  const i=maydlyEvents.findIndex(function(e){return e&&e.uid===u;});if(i<0)return;
+  if(act==='del'){
+    if(!confirm(wlLine(maydlyEvents[i])+'\n\n회사 기록에서 없어진 근무 일정이에요. 캘린더에서도 지울까요?'))return;
+    maydlyEvents.splice(i,1);saveEvents();wlRedraw();toast('지웠어요');
+  }else{WL.skip[u]='keep';wlSkipSave();toast('그대로 둘게요');}
+  WL.res=wlPlan(WL.inb,WL.skip);wlPaint();
+}
+function wlKeptDo(u,act){
+  const e=maydlyEvents.find(function(x){return x&&x.uid===u;});
+  const r=WL.inb&&WL.inb.recs.find(function(x){return wlRecOk(x)&&wlUid(x.id)===u;});
+  if(!e||!r)return;
+  const it=wlItOf(r);
+  if(act==='co'){e.date=it.date;e.time=it.time;e.dur=it.dur;e.note=it.note;}
+  e.wlSig=wlSigOf(it);   // 이 회사 기록은 처리함 — 회사가 다시 고치기 전까지 묻지 않음
+  saveEvents();wlRedraw();toast(act==='co'?'회사 기록으로 맞췄어요':'지금 그대로 둘게요');
+  WL.res=wlPlan(WL.inb,WL.skip);wlPaint();
+}
 function backfillParse(){
   const el=document.getElementById('backfill-json');
   const raw=(el&&el.value||'').trim();
@@ -8543,6 +8701,14 @@ function renderImport(){
         <button class="sub-btn" style="margin-top:8px;background:#c8a456;color:#fff" onclick="undoImport()">↩️ 최근 가져오기 되돌리기</button>
         <div id="import-undo-result" class="import-result"></div>
       </div>
+      <div class="import-box" style="border-color:#b9d6c3;background:#f6fbf7">
+        <h3>🏢 회사 근무 기록 자동 받기</h3>
+        <p>맥북이 하루 몇 번 회사 업무 허브에서 <strong>명진 근무 기록(12/1부터)</strong>을 받아 두면, 이 캘린더를 열 때 <strong>PA촬영 · panda</strong>로 저절로 들어가요.<br>
+        <span style="color:var(--mu)">회사에서 시간을 고치면 따라 고쳐져요. 캘린더에서 직접 고치거나 지운 일정은 건드리지 않고, 회사에서 없어진 기록은 여기서 물어봐요.</span></p>
+        <div id="wl-stat" class="import-result"></div>
+        <div id="wl-list"></div>
+        <button class="sub-btn" style="margin-top:8px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd)" onclick="wlAuto('btn')">지금 다시 확인</button>
+      </div>
       <div class="import-box" style="border-color:#c9c0e6;background:#fbfaff">
         <h3>🗂 회사 근무 기록 넣기 (panda)</h3>
         <p>회사 근무 기록 파일(.txt)을 고르면 미리보기가 나와요. 「넣기」를 누르면 <strong>PA촬영 · 이름 panda</strong>로 들어가고, 메모에는 파일에 적힌 내용이 그대로 들어가요.<br>
@@ -8635,6 +8801,7 @@ function renderImport(){
         <button class="sub-btn" style="background:var(--ng)" onclick="clearAll()">전체 삭제 후 초기화</button>
       </div>
     </div>`;
+  try{wlPaint();}catch(e){}
 }
 
 function parseDate(s){
