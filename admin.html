@@ -1121,6 +1121,34 @@ html.embed-cal .topnav{height:46px}
 .rlab.cur{color:var(--hz-ink,#1c2620);font-weight:800}
 .mlg.rlg{margin-top:12px;gap:14px}
 .mlg.rlg i{border-radius:50%}
+
+/* (261219 운영-003 33) 수익 추이 기간 고르기 · 작년 같은 달 */
+.c-rev .dch{flex-wrap:wrap}
+.rsw{margin-left:auto;display:inline-flex;border:1px solid #d6e2d3;border-radius:8px;overflow:hidden;background:#fff}
+.rsw button{-webkit-appearance:none;appearance:none;border:0;margin:0;background:none;font:inherit;cursor:pointer;font-size:12px;font-weight:700;padding:0 13px;min-height:36px;color:#5d6b60}
+.rsw button+button{border-left:1px solid #d6e2d3}
+.rsw button.on{background:#e6f1e2;color:#2f6b3a}
+.rnav{display:flex;align-items:center;gap:6px;margin:-4px 0 12px;flex-wrap:wrap}
+.rnb{-webkit-appearance:none;appearance:none;margin:0;font:inherit;cursor:pointer;width:40px;height:36px;display:inline-flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;line-height:1;color:#2f6b3a;border:1px solid #d6e2d3;border-radius:8px;background:#fff;padding:0}
+.rnb[disabled]{opacity:.35;cursor:default}
+.rrng{font-size:12.5px;font-weight:800;color:#1c2620;padding:0 4px;white-space:nowrap}
+.rnow{-webkit-appearance:none;appearance:none;border:0;background:none;font:inherit;cursor:pointer;font-size:12px;font-weight:700;color:#2f6b3a;padding:0 6px;min-height:36px;text-decoration:underline;text-underline-offset:3px}
+.rnav .goalpill{margin-left:auto}
+.rly{position:absolute;left:-3px;right:-3px;height:0;border-top:2.5px solid #2b3a30;box-shadow:0 0 0 1.5px #fff;border-radius:2px;pointer-events:none;z-index:3}
+.rcol.fut .rstk{opacity:.45}
+.c-rev.yr .rbarea,.c-rev.yr .rlabs{gap:4px}
+.c-rev.q3 .rbarea,.c-rev.q3 .rlabs{gap:12%;padding:0 12%;box-sizing:border-box}
+.c-rev.yr .rbv{font-size:9px;letter-spacing:-.4px}
+.c-rev.yr .rly{left:-1px;right:-1px}
+.c-rev.yr .rbv{overflow:visible;text-overflow:clip;white-space:nowrap;margin-left:-4px;margin-right:-4px}
+.rsw button:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #2f6b3a}
+.rnb:focus-visible,.rnow:focus-visible{outline:2px solid #2f6b3a;outline-offset:2px}
+.mlg.rlg i.lyk{width:14px;height:0;border-radius:0;border-top:2.5px solid #2b3a30;background:none}
+.rsum{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:12px;color:#5d6b60}
+.rsum b{color:#1c2620;font-weight:800}
+.rsum i{font-style:normal;color:#8a958c}
+.rsum small{font-size:11px;color:#8a958c}
+
 .mc-tip .ts{display:flex;gap:12px;margin:0 0 1px 16px;font-size:11px;font-weight:600;color:var(--hz-mute);line-height:1.5}
 .mc-tip .ts b{margin-left:auto;padding-left:0;font-weight:700;color:var(--hz-sub)}
 .mc-tip .ts.tw{color:#b0662a}
@@ -2642,7 +2670,7 @@ function buyAmtRow(e){
   if(!moneyOn(e))return'';
   if(e.status==='buy_select'){
     const cur=Number(e.buyAmt)||0,opts=selOpts();
-    return`<div class="amt-row"><span class="amt-l">2번 색보정 금액<small>촬영 상황에 따라</small></span>${opts.map(v=>`<button class="amt-chip${cur===v?' on':''}" aria-pressed="${cur===v}" onclick="setBuyAmt(${e.id},${v})">${cur===v?'✓ ':''}${manwon(v)}원</button>`).join('')}${cur&&opts.indexOf(cur)<0?`<b class="amt-v">${manwon(cur)}원</b>`:''}${cur?'':'<span class="amt-need">확인해서 골라야 수익에 잡힙니다</span>'}</div>`;
+    return`<div class="amt-row"><span class="amt-l">2번 색보정 금액<small>특이사항 있을 때만 바꾸기</small></span>${opts.map(v=>`<button class="amt-chip${cur===v?' on':''}" aria-pressed="${cur===v}" onclick="setBuyAmt(${e.id},${v})">${cur===v?'✓ ':''}${manwon(v)}원</button>`).join('')}${cur&&opts.indexOf(cur)<0?`<b class="amt-v">${manwon(cur)}원</b>`:''}${cur?'':'<span class="amt-need">확인해서 골라야 수익에 잡힙니다</span>'}</div>`;   // (261219) 새로 누른 건 큰 쪽이 이미 골라져 있음
   }
   if(e.status==='buy_raw'||e.status==='buy_color'){
     const p=buyPriceOf(e.status);
@@ -2827,6 +2855,8 @@ function applyStatusChange(e,next){
   if(!e||e.status===next)return;
   if(BUY_DUE[next]){e.dlvBuy=null;e.planBuy=null;}
   e.status=next;
+  // (261219 운영-003 33) 2번구매는 특이사항이 없으면 금액표 두 금액 중 큰 쪽 — 누를 때 바로 잡고, 작은 쪽이면 상세 창에서 바꾼다
+  if(next==='buy_select'&&!(Number(e.buyAmt)>0)){const o=selOpts();if(o.length)e.buyAmt=Math.max.apply(null,o);}
 }
 // 화면에 넣는 사용자 입력(고객명 등)은 그대로 innerHTML에 붙이지 않는다
 function esc(s){
@@ -6543,7 +6573,9 @@ function dashMonth(mk){
     .sort(function(a,b){return String(a.date+(a.time||'')).localeCompare(String(b.date+(b.time||'')));});
   const b=(dashData().byMonth||{})[mk]||{sum:0,n:0};
   const nN=evs.filter(function(e){return e.status==='nosh';}).length;
-  dashList(mkLabel(mk)+' 촬영 '+(evs.length-nN)+'건'+(nN?' · 노쇼 '+nN+'건':''), evs, '수익 <b>'+manwon(b.sum)+'</b>'+(b.noAmt?' · 금액 미입력 '+b.noAmt+'건':'')+((b.noBuyAmt||0)+(b.noWm||0)?' · 확인 필요 '+((b.noBuyAmt||0)+(b.noWm||0))+'건':'')
+  const lyb=(dashData().byMonth||{})[addMk(mk,-12)], lyS=lyb&&lyb.sum>0?lyb.sum:0;   // (261219 운영-003 33) 작년 같은 달
+  const lyUp=(function(){if(!lyb||mk!==mkOf(TSTR))return null;const dd=Number(TSTR.slice(8));let t=0;for(const k in lyb.uptoSum)if(Number(k)<=dd)t+=lyb.uptoSum[k];return t;})();   // 이번 달은 작년 같은 날짜까지도(말풍선·3개월 카드와 같은 기준)
+  dashList(mk.slice(0,4)+'년 '+mkLabel(mk)+' 촬영 '+(evs.length-nN)+'건'+(nN?' · 노쇼 '+nN+'건':''), evs, '수익 <b>'+manwon(b.sum)+'</b>'+(lyS?(lyUp!=null?' · 작년 같은 기간(1~'+Number(TSTR.slice(8))+'일) '+manwon(lyUp)+'원'+(lyUp>0?' '+revPct(b.sum,lyUp):'')+' · 작년 '+mkLabel(mk)+' 전체 '+manwon(lyS)+'원':' · 작년 같은 달 '+manwon(lyS)+'원 '+revPct(b.sum,lyS)):'')+(b.noAmt?' · 금액 미입력 '+b.noAmt+'건':'')+((b.noBuyAmt||0)+(b.noWm||0)?' · 확인 필요 '+((b.noBuyAmt||0)+(b.noWm||0))+'건':'')
     +(function(){const det=revDetail(b);
       return '<div class="msum">'+REV_PARTS.map(function(p){
         return '<div class="ms-r"><i style="background:'+p.color+'"></i><span>'+p.name+'</span><b>'+manwon(b[p.k]||0)+'원</b></div>'
@@ -6588,6 +6620,124 @@ function dashNoAmt(){
     : '')+pendHtml
     : '<div style="text-align:center;padding:24px 0;color:var(--mu)">이번 달은 금액이 모두 입력돼 있습니다 🍀</div>';
   openP();
+}
+// ── 수익 추이 기간·작년 비교 (운영-003 33, 261219 명진 «어플로 볼때 최근 6개월 버튼 동작을 안해» «1년도 필요하고 작년과 비교도 필요해 앞으로 계속 남기는 이유가 그거니까») ──
+// 예전 «최근 6개월»은 누르는 단추가 아니라 표시였다. 이제 [3개월|6개월|1년]을 고르고 ‹ › 로 지난 기간을 본다(261219 명진 «3,6,1년 이렇게 필요한거야»).
+// 3·6개월 = 지금 달까지, 그 길이만큼씩 넘김 · 1년 = 그해 1월~12월, 해마다 넘김. 고른 길이는 이 기기에 기억한다.
+// 막대마다 «작년 같은 달» 합계를 진한 선으로 겹쳐 보인다(작년 기록이 0원인 달은 선을 안 그림 — 0원으로 오해하지 않게).
+// 기간 바꾸기는 이 칸만 다시 그린다(대시보드 전체를 다시 그리지 않음 — 숫자 굴러가기·스크롤 그대로).
+const REV_SPANS=[3,6,12];
+function revSpanOk(n){n=Number(n);return REV_SPANS.indexOf(n)>=0?n:6;}
+const REV_VIEW={span:(function(){try{return revSpanOk(localStorage.getItem('maydly_rev_span'));}catch(e){return 6;}})(),off:0};
+function revMonths(D){
+  const a=[];
+  if(REV_VIEW.span===12){const y=Number(D.mk.slice(0,4))-REV_VIEW.off;for(let i=1;i<=12;i++)a.push(y+'-'+pad(i));return a;}
+  const n=REV_VIEW.span, end=addMk(D.mk,-n*REV_VIEW.off);for(let i=n-1;i>=0;i--)a.push(addMk(end,-i));return a;
+}
+function revFirstMk(){   // 촬영 기록이 있는 가장 이른 달 — 그보다 앞으로는 안 넘어가게
+  let m=null;
+  maydlyEvents.forEach(function(e){if(!e||!DASH_SHOOT.includes(e.label))return;const k=mkOf(e.date||'');if(/^\d{4}-\d{2}$/.test(k)&&(m==null||k<m))m=k;});
+  return m;
+}
+function revLySum(D,m){const b=D.byMonth[addMk(m,-12)];return b&&b.sum>0?b.sum:0;}
+function revRangeLabel(ms){
+  if(REV_VIEW.span===12)return ms[0].slice(0,4)+'년';
+  const a=ms[0],b=ms[ms.length-1];
+  return a.slice(0,4)===b.slice(0,4)?a.slice(0,4)+'년 '+mkLabel(a)+'~'+mkLabel(b):a.slice(0,4)+'년 '+mkLabel(a)+' ~ '+b.slice(0,4)+'년 '+mkLabel(b);
+}
+function revPct(now,base){const p=Math.round((now-base)/base*100);return '<span style="font-weight:800;color:'+(p>0?'#3f7a4a':p<0?'#c0483c':'#5d6b60')+'">'+(p>0?'▲':p<0?'▼':'')+Math.abs(p)+'%</span>';}
+function revCardHtml(D){
+  const ms=revMonths(D),N=ms.length,yr=N===12,q3=N===3;
+  const sums=ms.map(function(m){return (D.byMonth[m]||{sum:0}).sum;});
+  const lys=ms.map(function(m){return revLySum(D,m);});
+  const hasLy=lys.some(function(v){return v>0;});
+  const smx=Math.max.apply(null,sums.concat(lys,[1]));
+  const H=hasLy?112:118, base=Math.max(smx,MONTH_TARGET);   // 막대 영역 높이(작년 선 위에 숫자 자리 남김)
+  // (261103 명진 «촬영 예약비와 전부 별도로, 색을 다르게») 아래부터 촬영 예약비 · 사진 구매 · 추가 요청을 쌓는다.
+  // 막대 전체 높이는 합계에 비례(누적값으로 반올림해 조각 합 = 전체). 아주 작은 조각도 보이게 최소 높이(맨 아래 3px,
+  // 위 조각은 흰 틈 2px 포함 5px)를 주되, 늘어난 만큼은 가장 큰 조각에서 덜어 전체 높이는 그대로 둔다.
+  const barCols=ms.map(function(m,i){
+    const v=sums[i], hit=v>=MONTH_TARGET, bm=D.byMonth[m]||{}, cur=m===D.mk, fut=m>D.mk;
+    const tot=Math.max(3,Math.round(H*v/base));
+    const xs=REV_PARTS.map(function(p){return Math.max(0,bm[p.k]||0);});
+    const hs=[];let acc=0,prevY=0;
+    xs.forEach(function(x){acc+=x;const y=v>0?Math.round(tot*acc/v):0;hs.push(y-prevY);prevY=y;});
+    let need=0;
+    const big=xs.indexOf(Math.max.apply(null,xs)), firstNz=xs.findIndex(function(x){return x>0;});
+    xs.forEach(function(x,j){if(x<=0)return;const mn=j===firstNz?3:5;if(hs[j]<mn){need+=mn-hs[j];hs[j]=mn;}});
+    if(need&&xs[big]>0)hs[big]=Math.max(big===firstNz?3:5,hs[big]-need);
+    const segs=[];
+    REV_PARTS.forEach(function(p,j){if(xs[j]>0)segs.push('<span class="sg" style="height:'+hs[j]+'px;background:'+p.color+'"></span>');});
+    if(!segs.length)segs.push('<span class="sg sg0" style="height:3px"></span>');
+    const lyH=lys[i]>0?Math.max(2,Math.round(H*lys[i]/base)):null;
+    const lift=lyH!=null&&lyH>tot-4&&lyH<tot+22?lyH-tot+4:0;   // 작년 선이 숫자 자리(막대 바로 위)에 걸릴 때만 숫자를 선 위로 — 선이 훨씬 높으면 숫자는 막대 위 그대로
+    const aria=m.slice(0,4)+'년 '+mkLabel(m)+(fut?' 예약':'')+' 합계 '+manwon(v)+'원 — '+REV_PARTS.map(function(p){return p.name+' '+manwon(bm[p.k]||0)+'원';}).join(' · ')
+      +(lys[i]>0?' · 작년 같은 달 '+manwon(lys[i])+'원':'');
+    return '<div class="rcol'+(cur?' cur':'')+(fut?' fut':'')+'" tabindex="0" data-mk="'+m+'" aria-label="'+aria+'" onclick="dashMonth(\''+m+'\')">'
+      +'<b class="rbv'+(hit?' hit':'')+'"'+(lift?' style="margin-bottom:'+(3+lift)+'px"':'')+'>'+manwon(v)+'</b>'
+      +'<span class="rstk">'+segs.join('')+'</span>'
+      +(lyH!=null?'<span class="rly" style="bottom:'+lyH+'px"></span>':'')
+      +'</div>';
+  }).join('');
+  const labCols=ms.map(function(m,i){
+    const v=sums[i], prev=i?sums[i-1]:null, d=prev==null?null:v-prev;
+    return '<div class="rlab'+(m===D.mk?' cur':'')+'">'+mkLabel(m)
+      +(!yr&&d!=null&&Math.abs(d)>=10000?'<u class="'+(d>0?'up':'dn')+'">'+(d>0?'▲':'▼')+manwon(Math.abs(d))+'</u>':'')
+      +'</div>';
+  }).join('');
+  const goalBottom=Math.round(H*MONTH_TARGET/base);
+  const first=revFirstMk(), canPrev=!!first&&ms[0]>first, canNext=REV_VIEW.off>0;
+  const sw='<div class="rsw" role="group" aria-label="보는 기간">'
+    +REV_SPANS.map(function(n){const on=REV_VIEW.span===n;return '<button type="button" data-rk="s'+n+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="revSpan('+n+')">'+(n===12?'1년':n+'개월')+'</button>';}).join('')+'</div>';
+  const nav='<div class="rnav">'
+    +'<button type="button" class="rnb" data-rk="prev" aria-label="이전 기간"'+(canPrev?'':' disabled')+' onclick="revNav(1)">‹</button>'
+    +'<span class="rrng">'+revRangeLabel(ms)+'</span>'
+    +'<button type="button" class="rnb" data-rk="next" aria-label="다음 기간"'+(canNext?'':' disabled')+' onclick="revNav(-1)">›</button>'
+    +(REV_VIEW.off?'<button type="button" class="rnow" data-rk="now" onclick="revNav(0)">지금으로</button>':'')
+    +'<span class="dpill goalpill">┄ 목표 '+manwon(MONTH_TARGET)+'</span></div>';
+  // 이 기간 합계와 작년 같은 기간 — 아직 안 온 달(예약만 있는 달)은 양쪽 다 뺀다.
+  // 견주기(▲▼%)는 작년 금액이 있는 달끼리만 — 작년 0원(기록 없음)인 달을 올해 쪽에만 넣으면 %가 부풀기 때문
+  const pi=[];ms.forEach(function(m,i){if(m<=D.mk)pi.push(i);});
+  let sumLine='';
+  if(pi.length){
+    const sNow=pi.reduce(function(t,i){return t+sums[i];},0);
+    const pr=pi.filter(function(i){return lys[i]>0;});
+    const cNow=pr.reduce(function(t,i){return t+sums[i];},0), sLy=pr.reduce(function(t,i){return t+lys[i];},0);
+    sumLine='<div class="rsum"><span>'+(yr?ms[0].slice(0,4)+'년':'이 '+N+'개월')+' 합계 <b>'+manwon(sNow)+'</b>'+(ms[N-1]>D.mk?' <small>(이번 달까지)</small>':'')+'</span>'
+      +'<span>작년 같은 기간 '+(sLy>0?'<b>'+manwon(sLy)+'</b> '+revPct(cNow,sLy)+(pr.length<pi.length?' <small>(작년 금액 있는 '+pr.length+'개월끼리)</small>':''):'<i>금액 기록 없음</i>')+'</span></div>';
+  }
+  return '<div class="dcard c-rev'+(yr?' yr':'')+(q3?' q3':'')+'"><div class="dch"><h2>수익 추이</h2>'+sw+'</div>'+nav
+    +'<div class="rbs"><div class="rbarea"><div class="goalline" style="bottom:'+goalBottom+'px"></div>'+barCols+'</div>'
+    +'<div class="rlabs">'+labCols+'</div></div>'
+    +'<div class="mlg rlg">'+REV_PARTS.map(function(p){return '<span><i style="background:'+p.color+'"></i>'+p.name+'</span>';}).join('')
+      +(hasLy?'<span><i class="lyk"></i>작년 같은 달</span>':'')+'</div>'
+    +sumLine
+    +'<div class="dnote">점선이 목표 '+manwon(MONTH_TARGET)+'입니다 · 막대 위 숫자는 세 가지를 더한 합계'
+      +(hasLy?' · 진한 선은 작년 같은 달 합계':'')
+      +(yr?'':' · 막대 아래 숫자는 전월 대비 증감')
+      +' · 금액 미입력·확인 필요 건은 빠져 있습니다 · 막대를 누르면 그 달 내역</div>'+moneyDashLine()+'</div>';
+}
+function revRedraw(rk){
+  const c=document.querySelector('#pg-dash .c-rev'), D=window.__dashSnap;
+  if(!c||!D){if(typeof renderDash==='function')renderDash();return;}
+  const had=!!(document.activeElement&&c.contains(document.activeElement));   // 키보드로 고른 때만 같은 단추에 초점을 되돌림(손가락으로 누르면 테두리 안 생기게)
+  c.outerHTML=revCardHtml(D);
+  if(rk&&had){   // 그 단추가 이제 못 누르는 단추면(맨 앞·지금) 반대쪽 단추로
+    const q=function(k){return document.querySelector('#pg-dash .c-rev [data-rk="'+k+'"]');};
+    let b=q(rk);if(!b||b.disabled)b=q(rk==='prev'?'next':rk==='next'?'prev':rk);
+    if(b&&!b.disabled)try{b.focus({preventScroll:true});}catch(e){}
+  }
+  if(typeof applyDashFit==='function')requestAnimationFrame(applyDashFit);   // 폰 가로 보기: 칸 높이가 바뀌면 맞춤 다시
+}
+function revSpan(n){
+  n=revSpanOk(n);if(REV_VIEW.span===n)return;
+  REV_VIEW.span=n;REV_VIEW.off=0;
+  try{localStorage.setItem('maydly_rev_span',String(n));}catch(e){}
+  revRedraw('s'+n);
+}
+function revNav(d){
+  REV_VIEW.off=d===0?0:Math.max(0,REV_VIEW.off+d);
+  revRedraw(d===0?'prev':d>0?'prev':'next');
 }
 function renderDash(){
   const D=dashData(),W=['일','월','화','수','목','금','토'];
@@ -6651,40 +6801,7 @@ function renderDash(){
   }).join('')||'<div class="dempty">'+(D.unk?v2UnkTxt():'한 달 안에 빈 자리가 없습니다')+'</div>';
   const nx=D.free[0];
 
-  // 수익 추이 6개월
-  const mks=[];for(let i=5;i>=0;i--)mks.push(addMk(D.mk,-i));
-  const sums=mks.map(function(m){return (D.byMonth[m]||{sum:0}).sum;});
-  const smx=Math.max.apply(null,sums.concat([1]));
-  const H=118, base=Math.max(smx,MONTH_TARGET);   // 막대 영역 높이
-  // (261103 명진 «촬영 예약비와 전부 별도로, 색을 다르게») 아래부터 촬영 예약비 · 사진 구매 · 추가 요청을 쌓는다.
-  // 막대 전체 높이는 합계에 비례(누적값으로 반올림해 조각 합 = 전체). 아주 작은 조각도 보이게 최소 높이(맨 아래 3px,
-  // 위 조각은 흰 틈 2px 포함 5px)를 주되, 늘어난 만큼은 가장 큰 조각에서 덜어 전체 높이는 그대로 둔다.
-  const barCols=mks.map(function(m,i){
-    const v=sums[i], hit=v>=MONTH_TARGET, bm=D.byMonth[m]||{};
-    const tot=Math.max(3,Math.round(H*v/base));
-    const xs=REV_PARTS.map(function(p){return Math.max(0,bm[p.k]||0);});
-    const hs=[];let acc=0,prevY=0;
-    xs.forEach(function(x){acc+=x;const y=v>0?Math.round(tot*acc/v):0;hs.push(y-prevY);prevY=y;});
-    let need=0;
-    const big=xs.indexOf(Math.max.apply(null,xs)), firstNz=xs.findIndex(function(x){return x>0;});
-    xs.forEach(function(x,j){if(x<=0)return;const mn=j===firstNz?3:5;if(hs[j]<mn){need+=mn-hs[j];hs[j]=mn;}});
-    if(need&&xs[big]>0)hs[big]=Math.max(big===firstNz?3:5,hs[big]-need);
-    const segs=[];
-    REV_PARTS.forEach(function(p,j){if(xs[j]>0)segs.push('<span class="sg" style="height:'+hs[j]+'px;background:'+p.color+'"></span>');});
-    if(!segs.length)segs.push('<span class="sg sg0" style="height:3px"></span>');
-    const aria=mkLabel(m)+' 합계 '+manwon(v)+'원 — '+REV_PARTS.map(function(p){return p.name+' '+manwon(bm[p.k]||0)+'원';}).join(' · ');
-    return '<div class="rcol'+(i===5?' cur':'')+'" tabindex="0" data-mk="'+m+'" aria-label="'+aria+'" onclick="dashMonth(\''+m+'\')">'
-      +'<b class="rbv'+(hit?' hit':'')+'">'+manwon(v)+'</b>'
-      +'<span class="rstk">'+segs.join('')+'</span>'
-      +'</div>';
-  }).join('');
-  const labCols=mks.map(function(m,i){
-    const v=sums[i], prev=i?sums[i-1]:null, d=prev==null?null:v-prev;
-    return '<div class="rlab'+(i===5?' cur':'')+'">'+mkLabel(m)
-      +(d!=null&&Math.abs(d)>=10000?'<u class="'+(d>0?'up':'dn')+'">'+(d>0?'▲':'▼')+manwon(Math.abs(d))+'</u>':'')
-      +'</div>';
-  }).join('');
-  const goalBottom=Math.round(H*MONTH_TARGET/base);
+  // 수익 추이 — revCardHtml(D) (261219 운영-003 33 기간 고르기·작년 같은 달)
 
   const tot=D.yrDone+D.yrPlan+D.yrNosh||1;
   const rsn=Object.keys(D.reason).sort(function(a,b){return D.reason[b]-D.reason[a];});
@@ -6728,11 +6845,7 @@ function renderDash(){
        +'<span><i style="background:#a9dcc3"></i>다 참</span>'
        +'<span><i style="background:#eef3e8"></i>야외 문의</span><span><i style="background:#e6e9e4"></i>휴무</span></div>'
        +'<div class="dnote">'+(D.unk?v2UnkTxt():'빈 자리는 경고입니다. <b style="color:#c0392b">빨강</b>은 열어두지 않아 비었고, <b style="color:#9a7a10">노랑</b>은 노쇼로 비었습니다.')+'</div></div>'
-     +'<div class="dcard c-rev"><div class="dch"><h2>수익 추이</h2><span class="dpill goalpill">┄ 목표 '+manwon(MONTH_TARGET)+'</span><span class="dpill">최근 6개월</span></div>'
-       +'<div class="rbs"><div class="rbarea"><div class="goalline" style="bottom:'+goalBottom+'px"></div>'+barCols+'</div>'
-       +'<div class="rlabs">'+labCols+'</div></div>'
-       +'<div class="mlg rlg">'+REV_PARTS.map(function(p){return '<span><i style="background:'+p.color+'"></i>'+p.name+'</span>';}).join('')+'</div>'
-       +'<div class="dnote">점선이 목표 '+manwon(MONTH_TARGET)+'입니다 · 막대 위 숫자는 세 가지를 더한 합계 · 막대 아래 숫자는 전월 대비 증감 · 금액 미입력·확인 필요 건은 빠져 있습니다</div>'+moneyDashLine()+'</div>'
+     +revCardHtml(D)
    +'</div>'
    +'<div class="dcard full c-m3"><div class="dch"><h2>전월 · 당월 · 익월</h2>'
      +'<div class="mgl"><span><i style="background:#3f7a4a"></i>올해</span><span><i style="background:#cfe0d2"></i>작년 같은 달</span></div></div>'
@@ -8212,7 +8325,7 @@ function startRebook(id){
   closeP();
   openAdd();                       // 날짜는 보고 있는 달 기준으로 열고 명진이 직접 고른다
   _reFrom=id;
-  xtraSetHalf(true);               // (261117 운영-003 22) 재예약은 반값 — «별도»에 켜서 보여 준다
+  // (261219 운영-003 33) 재예약도 특이사항이 없으면 정가(스튜디오 예약비) — 반값은 명진이 «별도»에서 켤 때만
   const c=document.getElementById('f_c');if(c)c.value=o.client||'';
   const ins=document.getElementById('f_p');if(ins)ins.value=o.insta||o.phone||'';
   const chip=document.querySelector('.label-chip[data-lb="'+o.label+'"]');
@@ -8222,7 +8335,7 @@ function startRebook(id){
   if(pb)pb.insertAdjacentHTML('afterbegin',
     '<div style="border:1px solid #c8a456;background:#fffdf5;border-radius:10px;padding:9px 11px;margin-bottom:12px;font-size:11px;color:#8a6a20;line-height:1.6">'+
     '🔁 <b>재예약</b> — 원 예약 '+o.date+' '+esc(o.client||'')+' (노쇼)와 연결됩니다.<br>'+
-    '<span style="color:#a08040">½ 반값은 아래 «별도»에 켜 두었어요 — 정가로 받으면 눌러 끄세요.</span></div>');
+    '<span style="color:#a08040">예약비는 정가로 잡혀요 — 특이사항이 있으면 아래 «별도»에서 ½ 반값을 켜세요.</span></div>');
 }
 // 반값 표시 켜고 끄기
 function toggleHalf(id){
@@ -8304,7 +8417,7 @@ function saveEv(force){
     priv:['rest','personal'].includes(seLabel),
     dlvBasic:null,dlvBuy:null,
     reFrom:_reFrom||null,          // 재예약이면 원 노쇼 예약 id
-    half:readXtra().half,   // 재예약은 창이 열릴 때 반값이 켜져 있음(startRebook) — «별도»에서 고른 그대로 (261120)
+    half:readXtra().half,   // «별도»에서 고른 그대로 (261120) — 재예약도 기본은 정가(261219 운영-003 33)
     ...(readXtra().extra.length?{extra:readXtra().extra}:{}),   // (261117 운영-003 22) 별도 BTS·디카·폴라로이드·캠코더
     createdAt:new Date().toISOString()   // (260929) 관리자에서 등록한 시각 — 수정해도 유지된다
   };
@@ -8317,6 +8430,7 @@ function saveEv(force){
   try{localStorage.setItem('maydly_lastlabel',seLabel);}catch(_){}  // 라벨 기억
   e.amount=amtFromForm();        // 수익 집계용 금액
   applyNoshFromForm(e);          // 상태를 노쇼로 골랐으면 사유도 함께 기록
+  if(e.status==='buy_select'){const o=selOpts();if(o.length)e.buyAmt=Math.max.apply(null,o);}   // (261219 운영-003 33) 2번구매 기본은 큰 쪽
   const wasRe=_reFrom; _reFrom=null;
   maydlyEvents.push(e);v2WatchAdd(e);saveEvents();closeP();renderBody();buildNav();   // (261106 운영-003 20 저장엔진 v2) 올라간 뒤 다른 기기 일정과 겹치는지 한 번 더
   if(curPage==='req')renderReq();
@@ -8382,7 +8496,7 @@ function updateEv(id,force){   // (261106 운영-003 20 저장엔진 v2) 바꾼 
     if(ovl.length){showOverlapWarn(ovl,`updateEv(${id},true)`);return;}
   }
   if((all||ch.time)&&!v2PreSyncOk())return;
-  const G={client:['client'],time:['date','time','dur','allDay','repeat'],label:['label'],insta:['insta'],note:['note'],xtra:['half','extra'],status:['status','dlvBuy','planBuy','noshReason','noshAt'],amt:['amount'],nosh:['noshReason','noshAt']};
+  const G={client:['client'],time:['date','time','dur','allDay','repeat'],label:['label'],insta:['insta'],note:['note'],xtra:['half','extra'],status:['status','dlvBuy','planBuy','noshReason','noshAt','buyAmt'],amt:['amount'],nosh:['noshReason','noshAt']};
   const fs=[];Object.keys(G).forEach(function(g){if(all||ch[g])G[g].forEach(function(f){if(fs.indexOf(f)<0)fs.push(f);});});
   const ops=[];
   fs.forEach(function(f){if(v2Canon(next[f])!==v2Canon(base[f]))ops.push({k:'set',f:f,b:v2Val(base[f]),v:v2Val(next[f])});});
