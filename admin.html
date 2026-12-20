@@ -1121,6 +1121,22 @@ html.embed-cal .topnav{height:46px}
 .rlab.cur{color:var(--hz-ink,#1c2620);font-weight:800}
 .mlg.rlg{margin-top:12px;gap:14px}
 .mlg.rlg i{border-radius:50%}
+/* (운영-003 34) 달력 제목 밑 그달 총수익 */
+.ml .ml-t{display:block}
+.ml .ml-m{display:block;font-size:12px;font-weight:600;letter-spacing:0;color:var(--mu);margin-top:2px;line-height:1.3;font-variant-numeric:tabular-nums}
+.ml .ml-m b{font-weight:800;color:var(--tx)}
+.ml .ml-m:empty{display:none}
+/* (운영-003 34) 하루 창 총수익 */
+.dtot{padding:2px 2px 12px;margin:0 0 10px;border-bottom:1px solid #e6eee4}
+.dtot-m{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.dtot-m span{font-size:13px;font-weight:700;color:var(--mu)}
+.dtot-m span small{font-size:11px;font-weight:600;margin-left:2px}
+.dtot-m b{font-size:21px;font-weight:800;color:var(--tx);font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.dtot-m b.dtot-na{color:var(--mu)}
+.dtot-p{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:5px;font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums}
+.dtot-p i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.dtot-w{margin-top:5px;font-size:11.5px;color:#8a6420}
+
 
 /* (261219 운영-003 33) 수익 추이 기간 고르기 · 작년 같은 달 */
 .c-rev .dch{flex-wrap:wrap}
@@ -2381,6 +2397,7 @@ function storedAuthEmail(){
 // 금액은 로그인해야 읽히는 금액표(PRICES — Firestore mj_cal/prices, 명진·수빈만)에서 읽고, 이 기기에도 기억해 둔다.
 // 구간보다 앞선 촬영은 단가가 없어 '금액 미입력'으로 집계에서 빠진다.
 const PRICE_TABLE=[
+  {from:'2025-01-01',p:{studio_f:'studio',studio_m:'studio'}},  // (261221 명진 «2025년도 같아») 2025년 예약비도 같은 금액표 값
   {from:'2026-01-01',p:{studio_f:'studio',studio_m:'studio'}}   // 값 = 금액표 이름
 ];
 const PRICE_DOC='mj_cal/prices',PRICE_CACHE='maydly_prices_v1';
@@ -2460,6 +2477,7 @@ function noshMoneyRow(e){
 }
 // 금액표를 읽거나 바꾸면 보고 있는 화면을 다시 그린다
 function moneyRerender(){
+  if(typeof refreshDayMoney==='function')refreshDayMoney();   // (운영-003 34) 열린 하루 창 총수익
   if(typeof curPage==='undefined')return;
   if(curPage==='dash'&&typeof renderDash==='function')renderDash();
   if(curPage==='cal'&&typeof renderBody==='function')renderBody();
@@ -5373,6 +5391,7 @@ function v2PanelDayNote(){
   if(!V2.dayToast){V2.dayToast=1;try{toast('날짜가 바뀌었어요 — 이 창을 닫으면 화면을 새로 고칠게요');}catch(e){}}
 }
 function v2PanelRefresh(){
+  if(typeof refreshDayMoney==='function')refreshDayMoney();   // (운영-003 34) 다른 기기 변경 → 열린 하루 창 총수익
   const o=V2.open;if(!o)return;
   const ov=document.getElementById('ov');if(!ov||ov.style.display==='none'){V2.open=null;return;}
   if(o.k==='d'){
@@ -7340,7 +7359,8 @@ function setV(v,el){calView=v;document.querySelectorAll('.vb').forEach(b=>b.clas
 function updLabel(){
   const ms=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
   const el=document.getElementById('calLabel');if(!el)return;
-  el.textContent=calView==='day'?`${curDate.getFullYear()}.${pad(curDate.getMonth()+1)}.${pad(curDate.getDate())}`:`${curDate.getFullYear()}년 ${ms[curDate.getMonth()]}`;
+  const t=calView==='day'?`${curDate.getFullYear()}.${pad(curDate.getMonth()+1)}.${pad(curDate.getDate())}`:`${curDate.getFullYear()}년 ${ms[curDate.getMonth()]}`;
+  el.innerHTML='<span class="ml-t">'+t+'</span><span class="ml-m" id="calMoney">'+calMoneyHtml()+'</span>';   // (운영-003 34) 제목 밑 그달 총수익
 }
 function renderMini(){
   const y=curDate.getFullYear(),m=curDate.getMonth();
@@ -7357,7 +7377,7 @@ function renderMini(){
 function getVis(){
   return maydlyEvents.filter(e=>filters[e.label]!==false);
 }
-function renderBody(){if(!document.getElementById('calBody'))return;calView==='month'?renderMonth():renderTimeGrid();}   // (261004) 캘린더를 한 번도 안 연 상태(수빈 알림 먼저)에서 저장해도 멈추지 않게
+function renderBody(){if(typeof refreshDayMoney==='function')refreshDayMoney();if(!document.getElementById('calBody'))return;calView==='month'?renderMonth():renderTimeGrid();}   // (261004) 캘린더를 한 번도 안 연 상태(수빈 알림 먼저)에서 저장해도 멈추지 않게
 
 // ── (261117 운영-003 22) 별도(반값·BTS·디카·폴라로이드·캠코더) · 달력 이름 오른쪽 ▾ 예약 요약 ──
 // 반값은 예전부터 있던 half 칸(이름 뒤 ½ · 금액 절반)을 그대로 쓴다. 나머지는 extra 칸(배열). 고객 공개표에는 안 나간다.
@@ -7632,6 +7652,73 @@ function placeBlocks(ws,cols){
   }
 }
 
+// ── 하루 총수익 (운영-003 34, 261221 명진 «이렇게 클릭했을때 총수익이 보이면 좋겠어») ──
+// 날짜를 누르면 뜨는 하루 창 맨 위에 그날 총수익. 대시보드 달 합계와 같은 규칙(촬영 예약비 + 사진 구매 + 추가 요청
+// + 노쇼 남는 예약비)이라 그 달 하루 합계를 다 더하면 대시보드 그 달 금액과 같다.
+// 금액 안 적힌 촬영·2번 구매 금액·워터마크 유료/무료를 아직 안 고른 건은 빠진 채로 몇 건인지 적는다.
+// 달력 제목 밑 그달 총수익(«여기 밑에 월 얼만지 나오고»)도 같은 계산을 한 달 범위로 쓴다.
+function moneyOf(test){
+  const r={n:0,sum:0,upto:0,shoot:0,buy:0,extra:0,noAmt:0,buyPending:0,wmPending:0,nosh:0,hidden:0};
+  const add=function(e,v){r.sum+=v;if(String(e.date)<=TSTR)r.upto+=v;};   // upto = 오늘까지(이번 달 줄에 씀)
+  maydlyEvents.forEach(function(e){
+    if(!e||!test(e))return;
+    if(isShootEv(e)){
+      r.n++;if(filters[e.label]===false)r.hidden++;
+      const a=evAmount(e),mo=evMoney(e);
+      if(a==null)r.noAmt++;else r.shoot+=a;
+      if(mo.buyPending)r.buyPending++;
+      if(mo.wmPending)r.wmPending++;
+      r.buy+=mo.buy;r.extra+=mo.extra;
+      add(e,(a||0)+mo.buy+mo.extra);
+    }else if(DASH_SHOOT.includes(e.label)){
+      const k=noshKeep(e);if(!k)return;
+      r.nosh++;if(filters[e.label]===false)r.hidden++;
+      if(k.keep==null){r.noAmt++;return;}   // 예약비를 몰라 남는 돈도 모름 — 0원(전액 환불)과 갈라 «빠짐»으로
+      if(k.keep){r.shoot+=k.keep;add(e,k.keep);}
+    }
+  });
+  return r;
+}
+function dayMoney(ds){return moneyOf(function(e){return e.date===ds;});}
+function monthMoney(mk){return moneyOf(function(e){return mkOf(e.date||'')===mk;});}
+// 달력 제목 밑 한 줄 — 월·주 보기 = 보고 있는 달 · 일 보기 = 그날. 촬영이 없으면 비움.
+// 금액은 대시보드 막대처럼 만원 단위(일 보기는 하루 창과 같은 원 단위).
+function calMoneyHtml(){
+  if(typeof curDate==='undefined'||!curDate)return'';
+  if(calView==='day'){
+    const ds=fd(curDate),d=dayMoney(ds);if(!d.n&&!d.nosh)return'';
+    if(!PRICES)return '총수익 —';
+    return '총수익'+(ds>TSTR?' 예정':'')+' <b>'+wonTxt(d.sum)+'</b>';
+  }
+  const mk=curDate.getFullYear()+'-'+pad(curDate.getMonth()+1),m=monthMoney(mk),tm=mkOf(TSTR);
+  if(!m.n&&!m.nosh)return'';
+  if(!PRICES)return '총수익 —';
+  if(mk>tm)return '총수익 예정 <b>'+manwon(m.sum)+'원</b>';
+  return '총수익 <b>'+manwon(m.sum)+'원</b>'+(mk===tm&&m.upto!==m.sum?' · 오늘까지 '+manwon(m.upto)+'원':'');
+}
+function updCalMoney(){const x=document.getElementById('calMoney');if(!x)return;const h=calMoneyHtml();if(x.innerHTML!==h)x.innerHTML=h;}
+function wonTxt(v){v=Math.round(Number(v)||0);return v&&v%10000===0?(v/10000).toLocaleString('ko-KR')+'만원':v.toLocaleString('ko-KR')+'원';}
+function dayMoneyHtml(ds){
+  const m=dayMoney(ds);if(!m.n&&!m.nosh)return'';   // 촬영이 없는 날(휴무·개인 일정만)은 안 보임
+  const lb='총수익'+(ds>TSTR?' <small>예정</small>':'');
+  if(!PRICES)return '<div class="dtot" data-ds="'+ds+'"><div class="dtot-m"><span>'+lb+'</span><b class="dtot-na">—</b></div><div class="dtot-w">금액표를 아직 못 읽어서 셀 수 없어요</div></div>';
+  const parts=REV_PARTS.filter(function(p){return m[p.k]>0;});
+  const warn=[m.noAmt?'예약비 안 적힌 '+m.noAmt+'건 빠짐':'',m.buyPending?'2번 구매 금액 확인 '+m.buyPending+'건':'',m.wmPending?'워터마크 유료·무료 확인 '+m.wmPending+'건':'',
+    m.hidden?'달력에서 숨긴 일정 '+m.hidden+'건도 포함':''].filter(Boolean);
+  return '<div class="dtot" data-ds="'+ds+'"><div class="dtot-m"><span>'+lb+'</span><b>'+wonTxt(m.sum)+'</b></div>'
+    +(parts.length>1?'<div class="dtot-p">'+parts.map(function(p){return '<span><i style="background:'+p.color+'"></i>'+p.name+' '+wonTxt(m[p.k])+'</span>';}).join('')+'</div>':'')
+    +(warn.length?'<div class="dtot-w">'+warn.join(' · ')+'</div>':'')+'</div>';
+}
+// 하루 창을 열어 둔 채 금액표를 읽었거나 다른 기기에서 일정이 바뀌면 총수익 줄만 다시 계산(코덱스 검토 261221)
+function refreshDayMoney(){
+  updCalMoney();   // 달력 제목 밑 그달 총수익도 같이
+  const x=document.querySelector('#pb .dtot[data-ds]');if(!x)return;
+  const ov=document.getElementById('ov');if(ov&&ov.style.display==='none')return;
+  const h=dayMoneyHtml(x.getAttribute('data-ds'));
+  if(!h){x.remove();return;}
+  if(x.outerHTML!==h)x.outerHTML=h;
+}
+
 function openDay(ds){
   const evs=getVis().filter(e=>e.date===ds)
     .sort(noshLast);   // 노쇼는 맨 아래로
@@ -7639,7 +7726,7 @@ function openDay(ds){
   const [y,m,d]=ds.split('-');
   const _kd=knowDay(ds);   // (261119 운영-003 23) 하루 창 제목에도 알아야 하는 날
   document.getElementById('pnh').innerHTML=`${y}년 ${parseInt(m)}월 ${parseInt(d)}일${_kd?`<span class="kd-p${_kd.h?' kd-h':''}">${_kd.n}</span>`:''}<button class="px" onclick="closeP()">×</button>`;
-  let b='';
+  let b=dayMoneyHtml(ds);   // (운영-003 34) 그날 총수익
   evs.forEach(e=>{
     const L=LABELS[e.label]||{name:'기타',color:'#9a9a9a'};
     const isNosh=e.status==='nosh',isCancel=e.status==='cancel';
