@@ -2140,8 +2140,8 @@ function dowOf(ds){return parseDS(ds).getDay();} // 0=일,1=월,...,6=토
 function pad(n){return String(n).padStart(2,'0');}
 function mkd(n){const d=new Date(TODAY);d.setDate(TODAY.getDate()+n);return fd(d);}
 function addH(t,h){const[hh,mm]=t.split(':').map(Number);const tot=Math.round(hh*60+mm+h*60);return`${pad(Math.floor(tot/60)%24)}:${pad(tot%60)}`;}   // (38) 분은 정수로 — 소수 꼬리(02:34.99998…) 없앰
-function paRecH(e){var m=/기록 근무시간:\s*([0-9]+(?:\.[0-9]+)?)\s*시간/.exec(String((e&&e.note)||''));if(!m)return null;var v=Number(m[1]);return isFinite(v)&&v>0&&v<=48?v:null;}   // (261222 운영-003 38) 회사 메모의 «기록 근무시간»
-function paWorkH(e){var r=paRecH(e),d=r!=null?r:(+(e&&e.dur)||0),f=Math.floor(d*2+1e-6)/2;return f>0?f:Math.round(d*100)/100;}   // (38) 회사 기록 «일한 시간» — 기록 근무시간(없으면 시작~끝)을 30분 단위로 아래로
+function paRecH(e){var m=/기록 근무시간:\s*([0-9]+(?:\.[0-9]+)?)\s*시간/.exec(String((e&&e.note)||''));if(!m)return null;var v=Number(m[1]);return isFinite(v)&&v>=0&&v<=48?v:null;}   // (261222 운영-003 38) 회사 메모의 «기록 근무시간»
+function paWorkH(e){var r=paRecH(e),d=r!=null?r:(+(e&&e.dur)||0);return Math.max(0,Math.floor(d*2+1e-6)/2);}   // (38) 회사 기록 «일한 시간» — 기록 근무시간(없으면 시작~끝)을 30분 단위로 아래로(30분 안 되면 0)
 function durShow(e){if(e&&e.label==='pa_shoot')return paWorkH(e);var d=+(e&&e.dur)||0;return Math.round(d*100)/100;}   // (38) 화면에 보이는 길이 — 회사 기록은 일한 시간 · 그 밖은 소수 둘째 자리까지
 function paRate(){try{return PRICES&&PRICES.pa_hour>0?PRICES.pa_hour:null;}catch(_){return null;}}   // (38) 회사 시급 — 금액표에서(소스엔 없음)
 function paPay(e){var r=paRate();if(r==null||!e||e.label!=='pa_shoot'||e.allDay)return null;return Math.round(paWorkH(e)*r);}
@@ -2628,7 +2628,7 @@ async function savePriceTable(){   // (261106 운영-003 20 저장엔진 v2) 트
   const s0=ptNum('pt_sel0'),s1=ptNum('pt_sel1');
   if(!(s0>=1000&&s1>=1000))bad=bad||'2번 색보정 구매';
   const _phEl=document.getElementById('pt_pa_hour'),_phT=String((_phEl&&_phEl.value)||'').trim(),_ph=ptNum('pt_pa_hour');   // (261222 운영-003 38) 회사 시급 — 비워 두면 그대로
-  if(_phT){if(!(_ph>=1000))bad=bad||'회사 시급';else o.pa_hour=_ph;}
+  if(_phT){if(!(_ph>=1000&&_ph<=100000000))bad=bad||'회사 시급';else o.pa_hour=_ph;}   // (코덱스 261222) 읽을 때와 같은 범위
   if(bad){toast(bad+' — 금액을 숫자로 적어 주세요 (예: 25000 또는 2.5만)');return;}
   if(s0===s1){toast('2번 색보정 구매 두 금액이 같아요 — 촬영 상황별 두 금액을 적어 주세요');return;}
   o.sel=[s0,s1].sort(function(x,y){return x-y;});
@@ -7630,7 +7630,7 @@ function renderMonth(){
   cb.innerHTML=h;
   if(!cb._mcs){cb._mcs=1;cb.addEventListener('scroll',function(ev){const t=ev.target;if(t&&t.classList&&t.classList.contains('mc'))t.classList.toggle('mc-scrolled',t.scrollTop>0);},true);}   // 칸 안을 굴리면 오늘 칸 머리줄만 색을 칠해 막대가 비치지 않게
   if(at>=0){const nw=cb.querySelector('.mg-wrap');if(nw)nw.dataset.sw=sw;sumPlace(cb,at,W,sumH,keepTop,!same||!!(SUM&&SUM.keepVis));}
-  mSpanPlace(cb.querySelector('.mg'),MS.need,PA.n,mPaClash(PA,MS));   // (36) 막대 높이·끝 여백을 실제 칸에서 재서 맞춘다(창 크기가 바뀌면 다시) · (38) 회사 일정 막대도
+  mSpanPlace(cb.querySelector('.mg'),MS.need,PA.n,0);   // (36) 막대 높이·끝 여백을 실제 칸에서 재서 맞춘다(창 크기가 바뀌면 다시) · (38) 회사 일정 막대도 — 회사 줄 때문에 손님 여러 날 막대 줄을 줄이지 않음(코덱스 261222 · 회사 줄은 mPaRoom 이 남는 자리에만)
   if(SUM){delete SUM.fresh;delete SUM.keepVis;}
 }
 // ── 여러 날 일정 = 주마다 한 줄 막대 (운영-003 36, 261221 명진 «이어지는 일정은 첨부 이미지처럼 일정들을 이어줘 하나하나의 일정들로 생성하지 말고») ──
