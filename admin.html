@@ -6374,6 +6374,9 @@ const REV_PARTS=[
   {k:'extra',name:'추가 요청',color:'#da6b9a'}
 ];
 const MONTH_TARGET=3200000;  // 이번 달 수익 320만원 고정
+// (운영-003 35, 261221) 총수익 계산은 이 줄부터 — PIN 을 기억한 기기는 페이지를 읽는 도중(위 enter())에 달력을 그리는데, 그때는 촬영 종류 목록(DASH_SHOOT)이 아직 없어
+// 오류가 나 나머지 스크립트가 안 돌았다(폰 홈 화면 아이콘·PC 에서 «받는 중»에서 안 넘어감 — 261221 명진 «폰으로 안열려»). 다 읽은 뒤 제목 총수익을 채운다.
+window._moneyReady=true;setTimeout(function(){try{updCalMoney();}catch(e){}},0);
 function isShootEv(e){return !!e&&DASH_SHOOT.includes(e.label)&&stActive(e.status);}
 function mkOf(ds){return String(ds).slice(0,7);}
 function addMk(mk,n){const a=mk.split('-').map(Number);const d=new Date(a[0],a[1]-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1);}
@@ -7683,7 +7686,9 @@ function dayMoney(ds){return moneyOf(function(e){return e.date===ds;});}
 function monthMoney(mk){return moneyOf(function(e){return mkOf(e.date||'')===mk;});}
 // 달력 제목 밑 한 줄 — 월·주 보기 = 보고 있는 달 · 일 보기 = 그날. 촬영이 없으면 비움.
 // 금액은 대시보드 막대처럼 만원 단위(일 보기는 하루 창과 같은 원 단위).
-function calMoneyHtml(){
+// (운영-003 35, 261221) 총수익은 페이지를 다 읽은 뒤에만 세고, 세다가 무슨 일이 나도 달력은 그대로 그린다(빈칸) — 까닭은 MONTH_TARGET 밑 _moneyReady 줄
+function calMoneyHtml(){if(!window._moneyReady)return'';try{return calMoneyHtml0();}catch(e){try{console.warn('총수익 계산 건너뜀',e);}catch(_){}return'';}}
+function calMoneyHtml0(){
   if(typeof curDate==='undefined'||!curDate)return'';
   if(calView==='day'){
     const ds=fd(curDate),d=dayMoney(ds);if(!d.n&&!d.nosh)return'';
@@ -7698,7 +7703,8 @@ function calMoneyHtml(){
 }
 function updCalMoney(){const x=document.getElementById('calMoney');if(!x)return;const h=calMoneyHtml();if(x.innerHTML!==h)x.innerHTML=h;}
 function wonTxt(v){v=Math.round(Number(v)||0);return v&&v%10000===0?(v/10000).toLocaleString('ko-KR')+'만원':v.toLocaleString('ko-KR')+'원';}
-function dayMoneyHtml(ds){
+function dayMoneyHtml(ds){if(!window._moneyReady)return'';try{return dayMoneyHtml0(ds);}catch(e){try{console.warn('그날 총수익 계산 건너뜀',e);}catch(_){}return'';}}
+function dayMoneyHtml0(ds){
   const m=dayMoney(ds);if(!m.n&&!m.nosh)return'';   // 촬영이 없는 날(휴무·개인 일정만)은 안 보임
   const lb='총수익'+(ds>TSTR?' <small>예정</small>':'');
   if(!PRICES)return '<div class="dtot" data-ds="'+ds+'"><div class="dtot-m"><span>'+lb+'</span><b class="dtot-na">—</b></div><div class="dtot-w">금액표를 아직 못 읽어서 셀 수 없어요</div></div>';
