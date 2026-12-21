@@ -1490,6 +1490,17 @@ html.embed-cal .topnav{height:46px}
 .d-xt .xt-op{padding:4px 9px;font-size:11.5px;line-height:1.35;letter-spacing:0}
 @media(max-width:520px){.d-xt .xt-op{padding:4px 8px;font-size:11px}}
 </style>
+<style id="req36-css">
+/* (261221 운영-003 36) 여러 날 일정 = 주마다 한 줄 막대 — 칸 위에 얹는 막대(.m-sb)와 칸 머리줄 안의 빈 줄 자리(.m-ln) */
+.mg{position:relative}
+.mg .m-bar.m-sb{position:absolute;z-index:3;top:26px;left:0;right:0;margin:0!important;box-sizing:border-box;min-width:0}   /* .mg 를 붙여 우선 — 폰 «특이사항» 막대 규칙(.m-bar.m-hs position:relative)이 이기지 않게 */
+.mg .m-bar.m-sb.m-sb-l{border-top-left-radius:2px;border-bottom-left-radius:2px}
+.mg .m-bar.m-sb.m-sb-r{border-top-right-radius:2px;border-bottom-right-radius:2px}
+.mc-hd.mc-hdl{flex-wrap:wrap}
+.m-lns{flex:0 0 100%;display:flex;flex-direction:column;gap:3px}
+.m-ln{visibility:hidden;pointer-events:none;margin:0!important}
+@media(max-width:560px){.m-lns{gap:2px}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
@@ -7538,24 +7549,144 @@ function renderMonth(){
   let h=`<div class="mg-wrap"><div class="mg-hdr">`;
   ['일','월','화','수','목','금','토'].forEach(d=>h+=`<div class="dl">${d}</div>`);
   if(SUM&&SUM.id!=null){const se0=evById(SUM.id);if(!se0)SUM={};else if(!sumNamed(se0,SUM.ds))SUM.ds=se0.date;}   // (261120) 날짜를 옮기면 요약도 따라감 · 지워졌으면 닫음
-  const cells=[];   // (261117 운영-003 22) 칸을 모은 뒤 열린 요약을 그 주 아래에 끼운다
-  for(let i=0;i<first;i++){const ds=fd(new Date(y,m-1,prev-first+1+i));cells.push({ds:ds,h:mCell(ds,prev-first+1+i,true)});}
-  for(let d=1;d<=days;d++){const ds=fd(new Date(y,m,d));cells.push({ds:ds,h:mCell(ds,d,false)});}
+  const cells=[],dss=[];   // (261117 운영-003 22) 칸을 모은 뒤 열린 요약을 그 주 아래에 끼운다
+  for(let i=0;i<first;i++)dss.push({ds:fd(new Date(y,m-1,prev-first+1+i)),dn:prev-first+1+i,dim:true});
+  for(let d=1;d<=days;d++)dss.push({ds:fd(new Date(y,m,d)),dn:d,dim:false});
   const rem=(7-(first+days)%7)%7;
-  for(let d=1;d<=rem;d++){const ds=fd(new Date(y,m+1,d));cells.push({ds:ds,h:mCell(ds,d,true)});}
+  for(let d=1;d<=rem;d++)dss.push({ds:fd(new Date(y,m+1,d)),dn:d,dim:true});
+  const MS=mSpanSegs(dss);   // (261221 운영-003 36) 여러 날 일정 = 주마다 한 줄 막대 — 칸마다 따로 그리지 않는다
+  dss.forEach(c=>{cells.push({ds:c.ds,h:mCell(c.ds,c.dn,c.dim,MS.ln[c.ds]||0,MS.ov[c.ds])});});
   const W=cells.length/7;let at=-1,sumH='';
   if(SUM&&SUM.id!=null){const se=evById(SUM.id);const ci=cells.findIndex(c=>c.ds===SUM.ds);if(se&&ci>=0&&sumable(se)&&hasSpecial(se)&&cells[ci].h.indexOf(' m-sopen')>=0){at=Math.floor(ci/7);sumH=`<div class="m-sum" onclick="event.stopPropagation()">${sumCard(se)}</div>`;}}   // (261120) 열린 막대가 그려진 칸에만
   h+=`</div><div class="mg">`;
   cells.forEach(c=>{h+=c.h;});
+  h+=mSpanHtml(MS,at,dss);   // (36) 여러 날 막대는 칸 뒤에 — 칸 순서(요약 끼우는 자리)는 그대로
   h+=`</div></div>`;
   const cb=document.getElementById('calBody');const pw=cb.querySelector('.mg-wrap');
   const sw=at>=0?(y+'-'+m+':'+SUM.id+':'+at):'',same=!!(pw&&pw.querySelector('.m-sum')&&pw.dataset.sw===sw),keepTop=same?pw.scrollTop:0;   // 같은 달·같은 요약·같은 주면 보던 자리 그대로
   cb.innerHTML=h;
   if(!cb._mcs){cb._mcs=1;cb.addEventListener('scroll',function(ev){const t=ev.target;if(t&&t.classList&&t.classList.contains('mc'))t.classList.toggle('mc-scrolled',t.scrollTop>0);},true);}   // 칸 안을 굴리면 오늘 칸 머리줄만 색을 칠해 막대가 비치지 않게
   if(at>=0){const nw=cb.querySelector('.mg-wrap');if(nw)nw.dataset.sw=sw;sumPlace(cb,at,W,sumH,keepTop,!same||!!(SUM&&SUM.keepVis));}
+  mSpanPlace(cb.querySelector('.mg'),MS.need);   // (36) 막대 높이·끝 여백을 실제 칸에서 재서 맞춘다(창 크기가 바뀌면 다시)
   if(SUM){delete SUM.fresh;delete SUM.keepVis;}
 }
-function mCell(ds,dn,dim){
+// ── 여러 날 일정 = 주마다 한 줄 막대 (운영-003 36, 261221 명진 «이어지는 일정은 첨부 이미지처럼 일정들을 이어줘 하나하나의 일정들로 생성하지 말고») ──
+// 일정은 원래 하나로 저장된다(예: 10일짜리 = 일정 1개). 예전엔 칸마다 따로 둥근 막대를 그려 여러 개처럼 보였고, 다른 종일 일정이 있는 날엔 줄도 어긋났다.
+// 이제 한 주 안에서는 칸 사이 틈을 건너 막대 하나로 잇고, 주가 바뀌면 끊어 다음 줄 첫 칸에 이름을 다시 적는다. 같은 주의 막대들은 줄(ln)을 나눠 겹치지 않게 하고,
+// 막대가 지나는 칸은 머리줄 안에 그 줄 높이만큼 빈 자리(.m-ln)를 둬 그 아래 일정이 가려지지 않는다. 막대 높이·끝 여백은 그 빈 자리를 재서 맞춘다.
+// 어느 날 칸에 들어가는지는 예전 칸 고르기(mCell)와 같은 규칙 — 종일·24시간 이상은 ceil(시간/24)일, 자정을 넘는 시간 일정은 다음 날까지. PA 기록은 예전처럼 칸 맨 아래.
+var _msOn,_msRO,_msCap,_msReN,_msReT;   // 값 없이 선언만 — PIN 기억 기기는 이 줄을 읽기 전에 달력을 그리므로, 여기서 값을 주면 그때 잰 것이 처음값으로 돌아간다(코덱스 지적 261221)
+// _msCap = 막대로 그릴 줄 수(없으면 3 · 칸 높이에 맞춰 mSpanPut 이 줄이고 늘림 · 넘는 것은 칸 안에 옛 방식으로)
+function mSpanDays(e){
+  if(!e||!e.date)return null;
+  if(e.dur>=24){const n=Math.ceil(e.dur/24),s0=new Date(e.date+'T00:00'),o=[];for(let i=0;i<n;i++){const d=new Date(s0);d.setDate(s0.getDate()+i);o.push(fd(d));}return o;}
+  if(e.time){const t=e.time.split(':').map(Number);if(t[0]+(t[1]||0)/60+(e.dur||0)>24){const d=new Date(e.date+'T00:00');d.setDate(d.getDate()+1);return[e.date,fd(d)];}}
+  return null;
+}
+function mSpanSegs(dss){
+  const R={ok:false,ln:{},segs:[],ov:{},need:0};
+  try{
+    const idx={};dss.forEach((c,i)=>{idx[c.ds]=i;});
+    const items=[];
+    getVis().forEach(e=>{
+      if(e.label==='pa_shoot')return;
+      const dd=mSpanDays(e);if(!dd)return;
+      let a=-1,b=-1;dd.forEach(d=>{const i=idx[d];if(i==null)return;if(a<0||i<a)a=i;if(i>b)b=i;});
+      if(a>=0)items.push({e:e,a:a,b:b,d0:dd[0],d1:dd[dd.length-1]});
+    });
+    const W=Math.ceil(dss.length/7);
+    for(let w=0;w<W;w++){
+      const w0=w*7,w1=w0+6;
+      const ss=items.filter(it=>it.a<=w1&&it.b>=w0).map(it=>({e:it.e,w:w,c0:Math.max(it.a,w0)-w0,c1:Math.min(it.b,w1)-w0,cl:it.d0<dss[w0].ds,cr:it.d1>dss[Math.min(w1,dss.length-1)].ds}));   // 끝 모양은 실제 첫날·끝날 기준(화면 밖에서 이어지면 평평하게)
+      ss.sort((p,q)=>p.c0-q.c0||(q.c1-q.c0)-(p.c1-p.c0)||noshLast(p.e,q.e)||String(p.e.id).localeCompare(String(q.e.id)));
+      const end=[];
+      ss.forEach(sg=>{
+        let l=0;while(l<end.length&&end[l]>=sg.c0)l++;
+        end[l]=sg.c1;sg.ln=l;R.need=Math.max(R.need,l+1);
+        if(l>=(_msCap==null?3:_msCap)){for(let c=sg.c0;c<=sg.c1;c++){const ds=dss[w0+c].ds;(R.ov[ds]=R.ov[ds]||{})[sg.e.id]=1;}return;}   // 칸이 낮아 못 들어가는 줄 → 칸 안에(옛 방식)
+        for(let c=sg.c0;c<=sg.c1;c++){const ds=dss[w0+c].ds;R.ln[ds]=Math.max(R.ln[ds]||0,l+1);}
+        R.segs.push(sg);
+      });
+    }
+    R.ok=true;
+  }catch(err){R.ok=false;R.ln={};R.segs=[];R.ov={};try{console.warn('여러 날 막대 계산 건너뜀 — 칸마다 그림',err);}catch(_){}}
+  _msOn=R.ok;
+  return R;
+}
+function mLanes(n){
+  let h='<div class="m-lns" aria-hidden="true">';
+  for(let i=0;i<n;i++)h+='<div class="m-bar m-ln" data-ln="'+i+'">&nbsp;</div>';
+  return h+'</div>';
+}
+function mSpanHtml(R,at,dss){
+  if(!R||!R.ok||!R.segs.length)return'';
+  let h='';
+  try{
+    R.segs.forEach(sg=>{
+      const e=sg.e,L=LABELS[e.label]||{name:'기타',color:'#9a9a9a'},w0=sg.w*7;
+      const isNosh=e.status==='nosh',isCancel=e.status==='cancel';
+      const deco=(isNosh||isCancel)?'text-decoration:line-through;':'';
+      const o0=isNosh?1:isCancel?.35:(!stActive(e.status)?.6:1);   // 칸마다 그리던 때와 같은 흐림
+      const pcs=[];let p0=sg.c0;   // 지난달·다음 달 칸(흐린 칸)에 걸친 곳은 따로 흐리게 — 붙인 자리는 틈 가운데서 만난다
+      for(let c=sg.c0+1;c<=sg.c1+1;c++){if(c>sg.c1||!!dss[w0+c].dim!==!!dss[w0+p0].dim){pcs.push([p0,c-1]);p0=c;}}
+      const row=sg.w+1+(at>=0&&sg.w>at?1:0);   // 열린 요약 줄이 끼면 그 아래 주는 한 줄 밀림
+      pcs.forEach((p,k)=>{
+        const first=k===0,last=k===pcs.length-1,dim=!!dss[w0+p[0]].dim;
+        const el=first?(sg.cl?'c':'s'):'j',er=last?(sg.cr?'c':'e'):'j';
+        const hs=first&&sumable(e)&&hasSpecial(e);
+        const body=first?(hs?`<span class="m-nm">${nameTag(e,L.name,1)}${xtIcons(e)}</span>`:nameTag(e,L.name,1)):'&nbsp;';
+        const op=o0*(dim?.42:1);
+        h+=`<div class="m-bar m-sb${el!=='s'?' m-sb-l':''}${er!=='e'?' m-sb-r':''}${hs?' m-hs':''}" data-id="${e.id}" data-a="${dss[w0+p[0]].ds}" data-b="${dss[w0+p[1]].ds}" data-ln="${sg.ln}" data-el="${el}" data-er="${er}" style="grid-column:${p[0]+1}/${p[1]+2};grid-row:${row};background:${isNosh?NOSH_COLOR:L.color};color:${isNosh?NOSH_TEXT:lblTc(e.label)};${deco}${op<1?'opacity:'+op.toFixed(3)+';':''}" onclick="event.stopPropagation();openD(${e.id})">${body}</div>`;
+      });
+    });
+  }catch(err){try{console.warn('여러 날 막대 그리기 건너뜀',err);}catch(_){}}
+  return h;
+}
+function mSpanFit(g){   // 칸 하나에 막대 줄이 몇 개 들어가나 — 칸 안 일정 한 줄 자리는 늘 남긴다
+  const c=g.querySelector('.mc:not(.tdc)')||g.querySelector('.mc');if(!c)return null;
+  const dn=c.querySelector('.mc-hd>.dn'),bar=g.querySelector('.m-ln')||g.querySelector('.mc .m-bar:not([style*="font-size"])');if(!dn||!bar)return null;   // 줄 자리(.m-ln) = 보통 막대 높이 · PA 기록은 글자가 작아 빼고 잰다
+  const H=c.clientHeight,bh=bar.getBoundingClientRect().height;if(!H||!bh)return null;
+  const cs=getComputedStyle(c),dr=dn.getBoundingClientRect(),cr=c.getBoundingClientRect();
+  const y0=dr.bottom+(parseFloat(getComputedStyle(dn).marginBottom)||0)-cr.top;
+  const cg=parseFloat(cs.rowGap)||0,lg=window.matchMedia&&matchMedia('(max-width:560px)').matches?2:3,pb=parseFloat(cs.paddingBottom)||0;
+  return Math.max(0,Math.min(3,Math.floor((H-pb-y0-cg-bh+lg)/(bh+lg)+0.001)));
+}
+function mSpanPut(g){
+  if(!g||!g.isConnected)return;
+  const need=+(g.dataset.msNeed||0);
+  if(need>0){const f=mSpanFit(g);   // 칸 높이가 바뀌어 들어가는 줄 수가 달라지면 달을 다시 그린다(그릴 것이 달라질 때만)
+    const was=_msCap==null?3:_msCap;
+    if(f!=null&&f!==was){_msCap=f;if(Math.min(need,f)!==Math.min(need,was)){
+      const now=Date.now();if(!_msReT||now-_msReT>3000){_msReT=now;_msReN=0;}   // 다시 그리기는 3초에 세 번까지(혹시 모를 되풀이 막기)
+      if(!g._msRe&&(_msReN||0)<3){g._msRe=1;_msReN=(_msReN||0)+1;(window.requestAnimationFrame||setTimeout)(function(){if(g.isConnected&&calView==='month')renderBody();});}return;}}}
+  const bars=g.querySelectorAll('.m-sb');if(!bars.length)return;
+  const gp=parseFloat(getComputedStyle(g).columnGap)||0,cc={};
+  const cell=ds=>cc[ds]||(cc[ds]=g.querySelector('.mc[data-ds="'+ds+'"]'));
+  bars.forEach(b=>{
+    const c0=cell(b.dataset.a),c1=cell(b.dataset.b);if(!c0||!c1)return;
+    const q='.m-ln[data-ln="'+b.dataset.ln+'"]',s0=c0.querySelector(q),s1=c1.querySelector(q);if(!s0||!s1)return;
+    const r0=c0.getBoundingClientRect(),q0=s0.getBoundingClientRect(),r1=c1.getBoundingClientRect(),q1=s1.getBoundingClientRect();
+    if(!r0.width||!q0.height)return;   // 화면에 안 보일 때(허브 다른 탭) — 보이게 되면 다시 잰다
+    const el=b.dataset.el,er=b.dataset.er;
+    b.style.top=(q0.top-r0.top).toFixed(2)+'px';
+    b.style.height=q0.height.toFixed(2)+'px';
+    b.style.left=(el==='s'?q0.left-r0.left:el==='j'?-gp/2:0).toFixed(2)+'px';
+    b.style.right=(er==='e'?r1.right-q1.right:er==='j'?-gp/2:0).toFixed(2)+'px';
+  });
+}
+function mSpanPlace(g,need){
+  try{
+    if(_msRO){try{_msRO.disconnect();}catch(_){}_msRO=null;}
+    if(!g)return;
+    g.dataset.msNeed=need||0;
+    if(!need)return;
+    const run=function(){try{mSpanPut(g);}catch(_){}};
+    run();
+    if(window.ResizeObserver){_msRO=new ResizeObserver(run);_msRO.observe(g);}
+    try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(run);}catch(_){}
+  }catch(e){}
+}
+function mCell(ds,dn,dim,nLn,ovIds){
   const isT=ds===TSTR;
   let inner='';
   const allVis=getVis();
@@ -7596,6 +7727,7 @@ function mCell(ds,dn,dim){
     if(isNosh)op='text-decoration:line-through;';               // 노쇼 = 회색(아래) + 취소선
     else if(isCancel)op='opacity:.35;text-decoration:line-through;';
     else if(!stActive(e.status))op='opacity:.6;';
+    if(multi&&_msOn&&!(ovIds&&ovIds[e.id]))return;   // (261221 운영-003 36) 주마다 한 줄 막대(mSpanHtml)로 그린다 — 막대 계산이 실패했거나 칸이 낮아 막대 줄에 못 들어간 것만 아래 옛 방식(칸 안)
     if(multi){
       // 이름은 시작일 또는 주 시작(일요일)에만 → 나머지는 색 바만 이어짐
       const showName=!isSpanCont||dow===0;
@@ -7609,7 +7741,7 @@ function mCell(ds,dn,dim){
       inner+=`<div class="m-bar${mStripe?' m-tm':''}${hs?' m-hs':''}${so?' m-sopen':''}" data-id="${e.id}" style="background:${isNosh?NOSH_COLOR:L.color+mAlpha};color:${isNosh?NOSH_TEXT:mTxc};${mStripe}${op}" onclick="event.stopPropagation();openD(${e.id})">${hs?`<span class="m-nm">${nameTag(e,L.name,1)}${xtIcons(e)}</span>`:nameTag(e,L.name,1)}</div>`;
     }
   });
-  return`<div class="mc${dim?' dim':''}${isT?' tdc':''}${dow===0?' mc-sun':dow===6?' mc-sat':''}" data-ds="${ds}" onclick="openDay('${ds}')"><div class="mc-hd"><div class="dn">${dn}</div>${dayTag(ds)}</div>${spanHtml}${inner}${paHtml}</div>`;   // (261119 운영-003 23) 알아야 하는 날 · (261120) 요일 색=칸 class · 날짜와 이름은 함께 붙어 다니는 머리줄
+  return`<div class="mc${dim?' dim':''}${isT?' tdc':''}${dow===0?' mc-sun':dow===6?' mc-sat':''}" data-ds="${ds}" onclick="openDay('${ds}')"><div class="mc-hd${nLn?' mc-hdl':''}"><div class="dn">${dn}</div>${dayTag(ds)}${nLn?mLanes(nLn):''}</div>${spanHtml}${inner}${paHtml}</div>`;   // (261119 운영-003 23) 알아야 하는 날 · (261120) 요일 색=칸 class · 날짜와 이름은 함께 붙어 다니는 머리줄
 }
 
 function renderTimeGrid(){
