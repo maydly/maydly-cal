@@ -392,6 +392,7 @@ option{background:#fff}
 .rbv{text-align:center;font-size:10.5px;font-weight:800;color:var(--mu2);line-height:15px;margin-bottom:3px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rbv.hit{color:#2f6b3a}
+.c-rev .rbv{align-self:center;background:#fff;padding:0 3px;border-radius:4px}   /* (261222 38-4) 회사 기준 161만·174만처럼 점선 바로 위 숫자 */
 .rcol i{display:block;width:100%;border-radius:5px 5px 0 0}
 .rlabs{display:flex;gap:10px;padding-top:6px}
 .rlab{flex:1;min-width:0;text-align:center;font-size:10px;color:var(--mu);line-height:1.35}
@@ -1138,6 +1139,7 @@ html.embed-cal .topnav{height:46px}
 .kpi .dtag.kpa{display:inline-flex;align-items:center;gap:4px;background:#f1ebf9;color:#5a3590}
 .kpi .dtag.kpa i{width:7px;height:7px;border-radius:2px;background:#6d3fa5;display:inline-block}
 .m3money .m3pa{font-size:11px;font-weight:600;color:#6d3fa5}
+.kpi .dtag.kpa{white-space:normal;border-radius:8px;line-height:1.35;align-items:baseline}   /* (261222 38-4) «회사 ○ 포함 · 기준 ○까지 ○» 두 줄까지 */
 .rkind{display:inline-flex;border:1px solid #d6e2d3;border-radius:8px;overflow:hidden;background:#fff;margin:-4px 0 12px}
 .rkind button{-webkit-appearance:none;appearance:none;border:0;margin:0;background:none;font:inherit;cursor:pointer;font-size:12px;font-weight:700;padding:0 14px;min-height:36px;color:#5d6b60}
 .rkind button+button{border-left:1px solid #d6e2d3}
@@ -2167,6 +2169,7 @@ function paRecH(e){var m=/기록 근무시간:\s*([0-9]+(?:\.[0-9]+)?)\s*시간/
 function paWorkH(e){var r=paRecH(e),d=r!=null?r:(+(e&&e.dur)||0);return Math.max(0,Math.floor(d*2+1e-6)/2);}   // (38) 회사 기록 «일한 시간» — 기록 근무시간(없으면 시작~끝)을 30분 단위로 아래로(30분 안 되면 0)
 function durShow(e){if(e&&e.label==='pa_shoot')return paWorkH(e);var d=+(e&&e.dur)||0;return Math.round(d*100)/100;}   // (38) 화면에 보이는 길이 — 회사 기록은 일한 시간 · 그 밖은 소수 둘째 자리까지
 function paRate(){try{return PRICES&&PRICES.pa_hour>0?PRICES.pa_hour:null;}catch(_){return null;}}
+function paGoal(){try{return PRICES&&PRICES.pa_goal>0?PRICES.pa_goal:null;}catch(_){return null;}}   // (261222 38-4) 회사 기준(한 달) — 금액표에서만
 function paRateAt(mk){try{if(!PRICES)return null;var o=PRICES.pa_old;mk=String(mk||'');if(o&&o.length&&mk){for(var i=0;i<o.length;i++){if(mk<=o[i].u)return o[i].r;}}return PRICES.pa_hour>0?PRICES.pa_hour:null;}catch(_){return null;}}   // (261222 38-3) 예전 시급(○년 ○월까지) 먼저 · 그 뒤 달은 지금 시급   // (38) 회사 시급 — 금액표에서(소스엔 없음)
 function paPay(e){var r=paRateAt(String((e&&e.date)||'').slice(0,7));if(r==null||!e||e.label!=='pa_shoot'||e.allDay)return null;return Math.round(paWorkH(e)*r);}
 function paTag(e,u){var p=paPay(e);return paWorkH(e)+(u||'시간')+(p!=null?' · '+p.toLocaleString('ko-KR')+'원':'');}   // «○시간 · ○원»
@@ -2499,6 +2502,7 @@ function cleanPrices(o){
   const sel=(Array.isArray(o.sel)?o.sel:[]).map(n).filter(function(v){return v!=null;});
   if(sel.length)p.sel=sel.slice(0,2);
   const ph=n(o.pa_hour);if(ph!=null)p.pa_hour=ph;   // (261222 운영-003 38) 회사 시급
+  const pg=n(o.pa_goal);if(pg!=null)p.pa_goal=pg;   // (261222 38-4) 회사 기준(한 달)
   // (261222 38-3) 예전 회사 시급 — [{u:'YYYY-MM'(그 달까지), r:시급}] 달 순서 · 같은 달은 하나만
   const po=(Array.isArray(o.pa_old)?o.pa_old:[]).map(function(x){return x&&/^\d{4}-(0[1-9]|1[0-2])$/.test(String(x.u))?{u:String(x.u),r:n(x.r)}:null;}).filter(function(x){return x&&x.r!=null;})
     .sort(function(a,b){return a.u<b.u?-1:a.u>b.u?1:0;}).filter(function(x,i,a){return !i||a[i-1].u!==x.u;});   // (코덱스 261222) 자르지 않음 — 저장 때 24줄까지만 받음
@@ -2640,6 +2644,7 @@ function openPriceTable(keepConf){
       +'<span class="pt-v">'+inp('pt_sel0',sel[0]!=null?sel[0].toLocaleString('ko-KR'):'','2번 색보정 구매 첫째 금액')+'<i>원</i></span>'
       +'<span class="pt-v">'+inp('pt_sel1',sel[1]!=null?sel[1].toLocaleString('ko-KR'):'','2번 색보정 구매 둘째 금액')+'<i>원</i></span></div>'+ptConfNote('sel')
     +'<div class="pt-r"><span class="pt-l">회사 시급<small>회사 근무(PA촬영) 1시간 · 지금 시급 — 하루 창·일정·달력 제목·대시보드 수익에 «일한 시간 × 시급»으로 들어가요</small></span><span class="pt-v">'+inp('pt_pa_hour',v('pa_hour'),'회사 시급')+'<i>원</i></span></div>'+ptConfNote('pa_hour')
+    +'<div class="pt-r"><span class="pt-l">회사 기준<small>한 달 회사 근무 금액 기준 — 대시보드 «회사만» 점선 · 이번 달 수익 카드에 견줘 보여요</small></span><span class="pt-v">'+inp('pt_pa_goal',v('pa_goal'),'회사 기준')+'<i>원</i></span></div>'+ptConfNote('pa_goal')   // (261222 38-4)
     +ptOldHtml(P.pa_old)+ptConfNote('pa_old')   // (261222 38-3)   // (261222 운영-003 38)
     +'<div class="pt-note">빠른 일정 보정본 전달은 상담 후 정해 일정마다 직접 적습니다.</div>'
     +'<div class="act-row pt-act"><button class="btn-ok" id="ptSave" onclick="savePriceTable()">금액표 저장</button></div></div>';
@@ -2691,6 +2696,8 @@ async function savePriceTable(){   // (261106 운영-003 20 저장엔진 v2) 트
   if(!(s0>=1000&&s1>=1000))bad=bad||'2번 색보정 구매';
   const _phEl=document.getElementById('pt_pa_hour'),_phT=String((_phEl&&_phEl.value)||'').trim(),_ph=ptNum('pt_pa_hour');   // (261222 운영-003 38) 회사 시급 — 비워 두면 그대로
   if(_phT){if(!(_ph>=1000&&_ph<=100000000))bad=bad||'회사 시급';else o.pa_hour=_ph;}   // (코덱스 261222) 읽을 때와 같은 범위
+  const _pgEl=document.getElementById('pt_pa_goal'),_pgT=String((_pgEl&&_pgEl.value)||'').trim(),_pg=ptNum('pt_pa_goal');   // (261222 38-4) 회사 기준 — 비워 두면 그대로
+  if(_pgT){if(!(_pg>=1000&&_pg<=100000000))bad=bad||'회사 기준';else o.pa_goal=_pg;}
   const _po=ptOldRead();   // (261222 38-3) 예전 회사 시급 — 금액을 지운 줄은 뺌 · 다 지우면 예전 시급 없음
   if(_po.dup){toast('예전 회사 시급 — 같은 달이 두 번 있어요');return;}
   if(_po.list.length>24){toast('예전 회사 시급은 24줄까지 적을 수 있어요');return;}   // (코덱스 261222)
@@ -2699,7 +2706,7 @@ async function savePriceTable(){   // (261106 운영-003 20 저장엔진 v2) 트
   if(s0===s1){toast('2번 색보정 구매 두 금액이 같아요 — 촬영 상황별 두 금액을 적어 주세요');return;}
   o.sel=[s0,s1].sort(function(x,y){return x-y;});
   const base=_ptBase||{};
-  const keys=PRICE_KEYS.map(function(k){return k[0];}).concat(o.pa_hour!=null?['sel','pa_hour']:['sel']).concat(['pa_old']).filter(function(k){return v2Canon(o[k])!==v2Canon(base[k]);});
+  const keys=PRICE_KEYS.map(function(k){return k[0];}).concat(o.pa_hour!=null?['sel','pa_hour']:['sel']).concat(o.pa_goal!=null?['pa_goal']:[]).concat(['pa_old']).filter(function(k){return v2Canon(o[k])!==v2Canon(base[k]);});
   if(!keys.length){closeP();toast('바뀐 금액이 없어요');return;}
   if(typeof window.MJCAL.tx!=='function'){toast('저장하지 못했어요 — 화면을 다시 열어 주세요');return;}
   const btn=document.getElementById('ptSave');if(btn)btn.disabled=true;
@@ -6824,18 +6831,18 @@ function revRangeLabel(ms){
 function revPct(now,base){const p=Math.round((now-base)/base*100);return '<span style="font-weight:800;color:'+(p>0?'#3f7a4a':p<0?'#c0483c':'#5d6b60')+'">'+(p>0?'▲':p<0?'▼':'')+Math.abs(p)+'%</span>';}
 function revCardHtml(D){
   const ms=revMonths(D),N=ms.length,yr=N===12,q3=N===3;
-  const K=revKind(D),PARTS=revPartsOf(K),goalOn=K!=='pa';   // (261222 38-3) 보는 수익 · 기준선은 회사만 볼 때 안 그림
+  const K=revKind(D),PARTS=revPartsOf(K),GV=K==='pa'?paGoal():MONTH_TARGET,goalOn=GV!=null;   // (261222 38-3) 보는 수익 · (38-4) 회사만 = 회사 기준(금액표에 있을 때만)
   const sums=ms.map(function(m){return revVal(D.byMonth[m],K);});
   const lys=ms.map(function(m){return revLySum(D,m,K);});
   const hasLy=lys.some(function(v){return v>0;});
   const hasPa=K!=='shoot'&&ms.some(function(m){return ((D.byMonth[m]||{}).pa||0)>0;});   // (261222 38-3) 이 기간에 회사 금액이 보이면 이름표·안내에 «회사 근무»
   const smx=Math.max.apply(null,sums.concat(lys,[1]));
-  const H=hasLy?112:118, base=goalOn?Math.max(smx,MONTH_TARGET):smx;   // 막대 영역 높이(작년 선 위에 숫자 자리 남김)
+  const H=hasLy?112:118, base=goalOn?Math.max(smx,GV):smx;   // 막대 영역 높이(작년 선 위에 숫자 자리 남김)
   // (261103 명진 «촬영 예약비와 전부 별도로, 색을 다르게») 아래부터 촬영 예약비 · 사진 구매 · 추가 요청을 쌓는다.
   // 막대 전체 높이는 합계에 비례(누적값으로 반올림해 조각 합 = 전체). 아주 작은 조각도 보이게 최소 높이(맨 아래 3px,
   // 위 조각은 흰 틈 2px 포함 5px)를 주되, 늘어난 만큼은 가장 큰 조각에서 덜어 전체 높이는 그대로 둔다.
   const barCols=ms.map(function(m,i){
-    const bm=D.byMonth[m]||{}, v=sums[i], hit=goalOn&&(bm.shoot||0)>=MONTH_TARGET, cur=m===D.mk, fut=m>D.mk;   // (261222 38-3) 기준은 촬영 예약비만
+    const bm=D.byMonth[m]||{}, v=sums[i], hit=goalOn&&(K==='pa'?(bm.pa||0):(bm.shoot||0))>=GV, cur=m===D.mk, fut=m>D.mk;   // (261222 38-3) 기준은 촬영 예약비만
     const tot=Math.max(3,Math.round(H*v/base));
     const xs=PARTS.map(function(p){return Math.max(0,bm[p.k]||0);});
     const hs=[];let acc=0,prevY=0;
@@ -6863,7 +6870,7 @@ function revCardHtml(D){
       +(!yr&&d!=null&&Math.abs(d)>=10000?'<u class="'+(d>0?'up':'dn')+'">'+(d>0?'▲':'▼')+manwon(Math.abs(d))+'</u>':'')
       +'</div>';
   }).join('');
-  const goalBottom=goalOn?Math.round(H*MONTH_TARGET/base):0;
+  const goalBottom=goalOn?Math.round(H*GV/base):0;
   const first=revFirstMk(), canPrev=!!first&&ms[0]>first, canNext=REV_VIEW.off>0;
   const sw='<div class="rsw" role="group" aria-label="보는 기간">'
     +REV_SPANS.map(function(n){const on=REV_VIEW.span===n;return '<button type="button" data-rk="s'+n+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="revSpan('+n+')">'+(n===12?'1년':n+'개월')+'</button>';}).join('')+'</div>';
@@ -6872,7 +6879,7 @@ function revCardHtml(D){
     +'<span class="rrng">'+revRangeLabel(ms)+'</span>'
     +'<button type="button" class="rnb" data-rk="next" aria-label="다음 기간"'+(canNext?'':' disabled')+' onclick="revNav(-1)">›</button>'
     +(REV_VIEW.off?'<button type="button" class="rnow" data-rk="now" onclick="revNav(0)">지금으로</button>':'')
-    +(goalOn?'<span class="dpill goalpill">┄ 기준 '+manwon(MONTH_TARGET)+'</span>':'')+'</div>'
+    +(goalOn?'<span class="dpill goalpill">┄ '+(K==='pa'?'회사 ':'')+'기준 '+manwon(GV)+'</span>':'')+'</div>'
     +(D.hasPa?'<div class="rkind" role="group" aria-label="보는 수익">'+[['all','전체'],['shoot','촬영만'],['pa','회사만']].map(function(x){const on=K===x[0];return '<button type="button" data-rk="k'+x[0]+'" class="'+(on?'on':'')+(x[0]==='pa'?' kp':'')+'" aria-pressed="'+on+'" onclick="revKindSet(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>':'');   // (261222 38-3)
   // 이 기간 합계와 작년 같은 기간 — 아직 안 온 달(예약만 있는 달)은 양쪽 다 뺀다.
   // 견주기(▲▼%)는 작년 금액이 있는 달끼리만 — 작년 0원(기록 없음)인 달을 올해 쪽에만 넣으면 %가 부풀기 때문
@@ -6891,9 +6898,9 @@ function revCardHtml(D){
     +'<div class="mlg rlg">'+PARTS.filter(function(p){return p.k!=='pa'||hasPa;}).map(function(p){return '<span><i style="background:'+p.color+'"></i>'+p.name+'</span>';}).join('')
       +(hasLy?'<span><i class="lyk"></i>작년 같은 달</span>':'')+'</div>'
     +sumLine
-    +'<div class="dnote">'+(goalOn?'점선은 기준 '+manwon(MONTH_TARGET)+' — 촬영 예약비(초록)만 견줍니다(사진 구매·추가 요청·회사는 번외 2차 수입) · 막대 위 숫자는 '
+    +'<div class="dnote">'+(K!=='pa'?'점선은 기준 '+manwon(MONTH_TARGET)+' — 촬영 예약비(초록)만 견줍니다(사진 구매·추가 요청·회사는 번외 2차 수입) · 막대 위 숫자는 '
         +(K==='shoot'?'촬영 세 가지':hasPa?'네 가지(회사 근무 포함)':'세 가지')+'를 더한 합계'
-        :'회사 근무 = 기록마다 일한 시간(30분 단위) × 그 달 회사 시급 · 막대 위 숫자는 회사 근무 합계')
+        :(goalOn?'점선은 회사 기준 '+manwon(GV)+' — 회사 근무 합계와 견줍니다 · ':'')+'회사 근무 = 기록마다 일한 시간(30분 단위) × 그 달 회사 시급 · 막대 위 숫자는 회사 근무 합계')
       +(hasLy?' · 진한 선은 작년 같은 달 합계':'')
       +(yr?'':' · 막대 아래 숫자는 전월 대비 증감')
       +' · 금액 미입력·확인 필요 건은 빠져 있습니다 · 막대를 누르면 그 달 내역</div>'+moneyDashLine()+'</div>';
@@ -7014,7 +7021,7 @@ function renderDash(){
           +'<div class="v '+(gap<0?'v-dn':'v-up')+'">'+manwon(cur.sum)+'</div>'
           +'<span class="dtag kw '+(gap<0?'dn':'up')+'">예약비 '+manwon(cur.shoot||0)+' · 기준 '+manwon(MONTH_TARGET)+(gap<0?'까지 '+manwon(-gap):' 넘음')+'</span>'
           +'<div class="kx">'+((cur.noAmt||0)+(cur.noBuyAmt||0)+(cur.noWm||0)?'<span class="dtag nt">미입력 '+((cur.noAmt||0)+(cur.noBuyAmt||0)+(cur.noWm||0))+'건</span>':'')
-          +((cur.pa||0)>0?'<span class="dtag kpa"><i></i>회사 '+manwon(cur.pa)+' 포함</span>':'')+'</div></div>';   // (261222 38-3) 기준 글은 두 줄까지 · 미입력·회사는 따로
+          +(function(){var pv=cur.pa||0,g=paGoal();if(!(pv>0)&&!g)return '';return '<span class="dtag kpa"><i></i>회사 '+(pv>0?manwon(pv)+' 포함':'0원')+(g?' · 기준 '+manwon(g)+(pv>=g?' 넘음':'까지 '+manwon(g-pv)):'')+'</span>';})()+'</div></div>';   // (261222 38-4) 회사 기준 — 기준이 있으면 회사 0원인 달에도(코덱스)   // (261222 38-3) 기준 글은 두 줄까지 · 미입력·회사는 따로
       })()
      +'<div class="kpi clickable'+(D.late.length?' lv-over':'')+'" onclick="navTab(\'alert\')"><div class="t"><span class="lb">보낼 날 지난 일</span><span class="ic"><svg class="mi" aria-hidden="true"><use href="#i-clock"/></svg></span></div><div class="v'+(D.late.length?' v-dn':'')+'">'+D.late.length+'</div>'
        +'<span class="dtag '+(D.late.length?'dn':'up')+'">'+(D.late.length?'눌러서 알림으로':'밀린 것 없음')+'</span></div>'
@@ -10216,7 +10223,9 @@ function mergeIcal() {
           +(lbv>0?'<div class="tf">작년 '+mon+'월 전체 '+won(lbv)+'</div>':'');
       } else if(lb&&V(lb)>0){
         delta='<div class="tf">작년 같은 달 '+won(V(lb))+pctTag(bv,V(lb))+'</div>'; }
-      var sh=b.shoot||0, goal=(typeof MONTH_TARGET==='number'&&K!=='pa')?('<div class="tf">기준 '+won(MONTH_TARGET)+' — 촬영 예약비 '+won(sh)+' · '+(sh>=MONTH_TARGET?'기준 넘음':won(MONTH_TARGET-sh)+' 부족')+'</div>'):'';   // (261222 38-3) 기준은 촬영 예약비만
+      var sh=b.shoot||0, goal=(typeof MONTH_TARGET==='number'&&K!=='pa')?('<div class="tf">기준 '+won(MONTH_TARGET)+' — 촬영 예약비 '+won(sh)+' · '+(sh>=MONTH_TARGET?'기준 넘음':won(MONTH_TARGET-sh)+' 부족')+'</div>'):'';
+      var pg=(typeof paGoal==='function')?paGoal():null, pv=b.pa||0;   // (261222 38-4) 회사 기준 — 회사만 볼 때, 전체로 볼 때(회사 금액이 있는 달)
+      if(pg&&(K==='pa'||(K==='all'&&pv>0)))goal+='<div class="tf">회사 기준 '+won(pg)+' — 회사 '+won(pv)+' · '+(pv>=pg?'기준 넘음':won(pg-pv)+' 부족')+'</div>';   // (261222 38-3) 기준은 촬영 예약비만
       var t=ensureTip(), first=!t.classList.contains('on');
       // (261103) 촬영 예약비 · 사진 구매 · 추가 요청 — 막대와 같은 색, 줄마다 아래에 항목
       var det=(typeof revDetail==='function')?revDetail(b):{};
