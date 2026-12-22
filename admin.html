@@ -1131,6 +1131,29 @@ html.embed-cal .topnav{height:46px}
 .cal-top .ml-pa span,.cal-top .ml-pa b{overflow:hidden;text-overflow:ellipsis}
 .cal-top .ml-pa b{font-weight:800;color:var(--tx);font-size:11.5px}
 .cal-top .ml-pa:empty{display:none}
+/* (261222 운영-003 38-3) 대시보드 회사 근무 · 보는 수익 · 예전 회사 시급 */
+.kpi .dtag.kw{white-space:normal;border-radius:8px;line-height:1.35}
+.kpi .kx{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.kpi .kx:empty{display:none}
+.kpi .dtag.kpa{display:inline-flex;align-items:center;gap:4px;background:#f1ebf9;color:#5a3590}
+.kpi .dtag.kpa i{width:7px;height:7px;border-radius:2px;background:#6d3fa5;display:inline-block}
+.m3money .m3pa{font-size:11px;font-weight:600;color:#6d3fa5}
+.rkind{display:inline-flex;border:1px solid #d6e2d3;border-radius:8px;overflow:hidden;background:#fff;margin:-4px 0 12px}
+.rkind button{-webkit-appearance:none;appearance:none;border:0;margin:0;background:none;font:inherit;cursor:pointer;font-size:12px;font-weight:700;padding:0 14px;min-height:36px;color:#5d6b60}
+.rkind button+button{border-left:1px solid #d6e2d3}
+.rkind button.on{background:#e6f1e2;color:#2f6b3a}
+.rkind button.kp.on{background:#f1ebf9;color:#5a3590}
+.rkind button:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #2f6b3a}
+.pt-old{flex-wrap:wrap}
+.pt-old .pto{flex:1 1 100%;display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.pto-r{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.pto-e{display:flex;align-items:center;gap:4px;margin-left:auto}
+.pto-r select{font:inherit;font-size:16px;min-height:40px;padding:0 2px;border:1px solid var(--bd,#dfe6dc);border-radius:8px;background:#fff;color:inherit;flex:0 0 auto}   /* 16px — 아이폰이 누를 때 확대하지 않게 */
+.pto-r .pto-t{font-size:13px;color:var(--mu);flex:0 0 auto}
+.pto-r .pt-v{margin-left:0;flex:0 0 auto}
+.pto-r .pt-v input{width:96px;padding:0 8px}
+.pto-x{-webkit-appearance:none;appearance:none;border:1px solid #e3d6d6;background:#fff;color:#a04848;border-radius:8px;min-width:36px;min-height:40px;font-size:18px;cursor:pointer;flex:0 0 auto}
+.pto-add{-webkit-appearance:none;appearance:none;margin-top:8px;border:1px dashed #c9bde3;background:#faf8fe;color:#5a3590;border-radius:8px;min-height:40px;padding:0 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 @media(max-width:560px){.cal-top .ml-pa{order:6}}
 @media(max-width:340px){.cal-top .ml-pa{display:none}}   /* 아주 좁은 폰은 자리가 없어 숨김(잘린 글자 대신) */
 /* (운영-003 34) 하루 창 총수익 */
@@ -1535,14 +1558,14 @@ html.embed-cal .topnav{height:46px}
 .inqf-s{font-size:10.5px;color:var(--mu)}
 </style>
 <style id="req38-css">
-/* (261221 운영-003 38) 회사 일정 = 칸 맨 아래 한 줄 막대 — 예전 칸 안 PA 줄과 같은 색·글자 크기 */
-.m-bar.m-pa{background:#f0eff4;color:#8a81a0;font-size:10px;font-weight:600;line-height:1.35}
+/* (261221 운영-003 38) 회사 일정 = 칸 맨 아래 한 줄 막대 — (261222 38-2 명진 «A 연보라») 손님 취소·지난 일정 회색과 헷갈리지 않게 */
+.m-bar.m-pa{background:#ebe4fb;color:#5a3fb0;font-size:10px;font-weight:600;line-height:1.35}
 .m-pls{margin-top:auto;display:flex;flex-direction:column-reverse;gap:2px;flex:0 0 auto;position:sticky;bottom:0;z-index:1;background:inherit;padding-top:1px;box-shadow:inherit;clip-path:inset(2px 0 0 0)}   /* 칸 안 이름이 막대 아래로 비치지 않게 가림(칸을 굴려도 맨 아래에 붙어 있음) · 칸 테두리(오늘 초록 선·찾기 반짝임)는 물려받아 그대로 · 윗변 선은 잘라 냄 */
 .mc.tdc>.m-pls{background:#fff}   /* 오늘 칸 배경은 위→아래 번짐 — 아래쪽은 흰색 */
 .mc.dim>.m-pls{opacity:1;background:#f6faf6}   /* 흐린 칸은 반투명이라 그대로 물려받으면 비침 — 막힌 색으로 */
 .m-pl{visibility:hidden;pointer-events:none;margin:0!important}
 .mg .m-bar.m-pb{position:absolute;z-index:2;bottom:2px;left:0;right:0;margin:0!important;box-sizing:border-box;min-width:0;top:auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
-.mg .m-bar.m-pb.m-pd{background:#f6f5f8;color:#bcb5ca}   /* 지난달·다음 달 칸 — 비치지 않게 흐린 색으로(투명도 X: 칸 안 글자가 비쳐 보였다) */
+.mg .m-bar.m-pb.m-pd{background:#f4f0fc;color:#ad9fd8}   /* 지난달·다음 달 칸 — 비치지 않게 흐린 색으로(투명도 X: 칸 안 글자가 비쳐 보였다) */
 .mg .m-bar.m-pb.m-sb-l{border-top-left-radius:2px;border-bottom-left-radius:2px}
 .mg .m-bar.m-pb.m-sb-r{border-top-right-radius:2px;border-bottom-right-radius:2px}
 @media(max-width:560px){   /* 폰: 칸이 낮아(약 70px) 막대가 보통 줄 높이(16px)면 손님 이름 둘째 줄을 가린다 → 회사 막대만 10px(글자 8.5px). 높이는 px로 고정(이름 맞춤이 글자를 줄여도 그대로) */
@@ -2143,8 +2166,9 @@ function addH(t,h){const[hh,mm]=t.split(':').map(Number);const tot=Math.round(hh
 function paRecH(e){var m=/기록 근무시간:\s*([0-9]+(?:\.[0-9]+)?)\s*시간/.exec(String((e&&e.note)||''));if(!m)return null;var v=Number(m[1]);return isFinite(v)&&v>=0&&v<=48?v:null;}   // (261222 운영-003 38) 회사 메모의 «기록 근무시간»
 function paWorkH(e){var r=paRecH(e),d=r!=null?r:(+(e&&e.dur)||0);return Math.max(0,Math.floor(d*2+1e-6)/2);}   // (38) 회사 기록 «일한 시간» — 기록 근무시간(없으면 시작~끝)을 30분 단위로 아래로(30분 안 되면 0)
 function durShow(e){if(e&&e.label==='pa_shoot')return paWorkH(e);var d=+(e&&e.dur)||0;return Math.round(d*100)/100;}   // (38) 화면에 보이는 길이 — 회사 기록은 일한 시간 · 그 밖은 소수 둘째 자리까지
-function paRate(){try{return PRICES&&PRICES.pa_hour>0?PRICES.pa_hour:null;}catch(_){return null;}}   // (38) 회사 시급 — 금액표에서(소스엔 없음)
-function paPay(e){var r=paRate();if(r==null||!e||e.label!=='pa_shoot'||e.allDay)return null;return Math.round(paWorkH(e)*r);}
+function paRate(){try{return PRICES&&PRICES.pa_hour>0?PRICES.pa_hour:null;}catch(_){return null;}}
+function paRateAt(mk){try{if(!PRICES)return null;var o=PRICES.pa_old;mk=String(mk||'');if(o&&o.length&&mk){for(var i=0;i<o.length;i++){if(mk<=o[i].u)return o[i].r;}}return PRICES.pa_hour>0?PRICES.pa_hour:null;}catch(_){return null;}}   // (261222 38-3) 예전 시급(○년 ○월까지) 먼저 · 그 뒤 달은 지금 시급   // (38) 회사 시급 — 금액표에서(소스엔 없음)
+function paPay(e){var r=paRateAt(String((e&&e.date)||'').slice(0,7));if(r==null||!e||e.label!=='pa_shoot'||e.allDay)return null;return Math.round(paWorkH(e)*r);}
 function paTag(e,u){var p=paPay(e);return paWorkH(e)+(u||'시간')+(p!=null?' · '+p.toLocaleString('ko-KR')+'원':'');}   // «○시간 · ○원»
 function addDays(ds,n){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ds));const d=m?new Date(+m[1],+m[2]-1,+m[3]):new Date(ds);d.setDate(d.getDate()+n);return fd(d);}   // (261106 운영-003 20 저장엔진 v2) 시간대 무관
 
@@ -2475,6 +2499,10 @@ function cleanPrices(o){
   const sel=(Array.isArray(o.sel)?o.sel:[]).map(n).filter(function(v){return v!=null;});
   if(sel.length)p.sel=sel.slice(0,2);
   const ph=n(o.pa_hour);if(ph!=null)p.pa_hour=ph;   // (261222 운영-003 38) 회사 시급
+  // (261222 38-3) 예전 회사 시급 — [{u:'YYYY-MM'(그 달까지), r:시급}] 달 순서 · 같은 달은 하나만
+  const po=(Array.isArray(o.pa_old)?o.pa_old:[]).map(function(x){return x&&/^\d{4}-(0[1-9]|1[0-2])$/.test(String(x.u))?{u:String(x.u),r:n(x.r)}:null;}).filter(function(x){return x&&x.r!=null;})
+    .sort(function(a,b){return a.u<b.u?-1:a.u>b.u?1:0;}).filter(function(x,i,a){return !i||a[i-1].u!==x.u;});   // (코덱스 261222) 자르지 않음 — 저장 때 24줄까지만 받음
+  if(po.length)p.pa_old=po;
   return Object.keys(p).length?p:null;
 }
 let PRICES=null,_pricesState='';   // '' 아직 · ok 읽음 · none 금액표 없음 · fail 못 읽음
@@ -2579,6 +2607,8 @@ function ptConfSave(){try{if(_ptConf&&Object.keys(_ptConf.mine).length)localStor
 function ptConfN(){if(typeof myRole==='function'&&myRole()!=='mj')return 0;const c=ptConfGet();return c?Object.keys(c.mine).length:0;}
 function ptConfNote(k){   // (261107 운영-003 20 저장엔진 v2) 그 칸을 다른 기기가 먼저 바꿨으면 — 지금 값을 두고, 내가 적은 값으로 다시 저장할 단추
   if(!_ptConf||!Object.prototype.hasOwnProperty.call(_ptConf.mine,k))return '';
+  if(k==='pa_old'){var fo=function(l){return Array.isArray(l)&&l.length?l.map(function(x){return ptOldTxt(x);}).join(' · '):'없음';},no=PRICES&&PRICES.pa_old?PRICES.pa_old:_ptConf.cur.pa_old;   // (261222 38-3)
+    return '<div class="ptc"><span>예전 회사 시급을 다른 기기에서 먼저 <b>'+fo(no)+'</b>(으)로 바꿨어요 — 그 값을 두었어요 · 내가 적은 값 '+fo(_ptConf.mine.pa_old)+'</span><button type="button" onclick="ptRedo(\'pa_old\')">내 값으로 다시</button><button type="button" class="ptc-k" onclick="ptKeep(\'pa_old\',this)">그대로 두기</button></div>';}
   const f=function(v){return Array.isArray(v)?v.map(function(x){return Number(x).toLocaleString('ko-KR');}).join(' · '):(v!=null?Number(v).toLocaleString('ko-KR'):'없음');};
   const now=PRICES&&PRICES[k]!=null?PRICES[k]:_ptConf.cur[k];   // (261108 운영-003 20 저장엔진 v2) 그 뒤 또 바뀌었으면 지금 값
   return '<div class="ptc"><span>다른 기기에서 먼저 <b>'+f(now)+'원</b>으로 바꿨어요 — 그 값을 두었어요 · 내가 적은 값 '+f(_ptConf.mine[k])+'원</span><button type="button" onclick="ptRedo(\''+k+'\')">내 값으로 다시</button><button type="button" class="ptc-k" onclick="ptKeep(\''+k+'\',this)">그대로 두기</button></div>';
@@ -2586,6 +2616,7 @@ function ptConfNote(k){   // (261107 운영-003 20 저장엔진 v2) 그 칸을 �
 function ptRedo(k){   // (261108 운영-003 20 저장엔진 v2) 엇갈림 기억은 저장이 된 뒤에 지운다(저장이 끊김으로 실패하면 그대로 남음)
   if(!_ptConf||!Object.prototype.hasOwnProperty.call(_ptConf.mine,k))return;
   const v=_ptConf.mine[k],put=function(id,x){const el=document.getElementById(id);if(el)el.value=Number(x).toLocaleString('ko-KR');};
+  if(k==='pa_old'){const bx=document.getElementById('ptOld');if(bx)bx.innerHTML=(Array.isArray(v)?v:[]).map(function(x){return ptOldRow(x.u,x.r);}).join('');savePriceTable();return;}   // (261222 38-3)
   if(k==='sel'&&Array.isArray(v)){put('pt_sel0',v[0]);put('pt_sel1',v[1]);}else put('pt_'+k,v);
   savePriceTable();
 }
@@ -2608,10 +2639,41 @@ function openPriceTable(keepConf){
     +'<div class="pt-r"><span class="pt-l">2번 색보정 구매<small>촬영 상황에 따라 둘 중 하나 — 일정마다 고릅니다</small></span>'
       +'<span class="pt-v">'+inp('pt_sel0',sel[0]!=null?sel[0].toLocaleString('ko-KR'):'','2번 색보정 구매 첫째 금액')+'<i>원</i></span>'
       +'<span class="pt-v">'+inp('pt_sel1',sel[1]!=null?sel[1].toLocaleString('ko-KR'):'','2번 색보정 구매 둘째 금액')+'<i>원</i></span></div>'+ptConfNote('sel')
-    +'<div class="pt-r"><span class="pt-l">회사 시급<small>회사 근무(PA촬영) 1시간 — 적어 두면 하루 창·일정·달력 제목에 «일한 시간 × 시급» 금액이 같이 보여요</small></span><span class="pt-v">'+inp('pt_pa_hour',v('pa_hour'),'회사 시급')+'<i>원</i></span></div>'+ptConfNote('pa_hour')   // (261222 운영-003 38)
+    +'<div class="pt-r"><span class="pt-l">회사 시급<small>회사 근무(PA촬영) 1시간 · 지금 시급 — 하루 창·일정·달력 제목·대시보드 수익에 «일한 시간 × 시급»으로 들어가요</small></span><span class="pt-v">'+inp('pt_pa_hour',v('pa_hour'),'회사 시급')+'<i>원</i></span></div>'+ptConfNote('pa_hour')
+    +ptOldHtml(P.pa_old)+ptConfNote('pa_old')   // (261222 38-3)   // (261222 운영-003 38)
     +'<div class="pt-note">빠른 일정 보정본 전달은 상담 후 정해 일정마다 직접 적습니다.</div>'
     +'<div class="act-row pt-act"><button class="btn-ok" id="ptSave" onclick="savePriceTable()">금액표 저장</button></div></div>';
   openP();
+}
+// (261222 운영-003 38-3) 예전 회사 시급 줄 — «○년 ○월까지 ○원» · 함수 선언과 초기값 없는 var 만(35번 교훈)
+var _ptoN;
+function ptOldTxt(x){return String(x.u).slice(0,4)+'년 '+Number(String(x.u).slice(5,7))+'월까지 '+Number(x.r).toLocaleString('ko-KR')+'원';}
+function ptOldHtml(list){
+  var rows=(Array.isArray(list)?list:[]).map(function(x){return ptOldRow(x.u,x.r);}).join('');
+  return '<div class="pt-r pt-old"><span class="pt-l">예전 회사 시급<small>시급이 바뀐 적 있으면 — 고른 달까지는 이 시급으로 셉니다 · 그 뒤 달은 위 «회사 시급»</small></span>'
+    +'<div class="pto" id="ptOld">'+rows+'</div><button type="button" class="pto-add" onclick="ptOldAdd()">+ 예전 시급 더하기</button></div>';
+}
+function ptOldRow(u,r){
+  _ptoN=(_ptoN||0)+1;
+  var id='pt_old_'+_ptoN,y1=new Date().getFullYear(),yy=u?Number(String(u).slice(0,4)):y1-1,mm=u?Number(String(u).slice(5,7)):12,y0=Math.min(2023,yy),ys='',ms='';
+  for(var y=y0;y<=Math.max(y1,yy);y++)ys+='<option value="'+y+'"'+(y===yy?' selected':'')+'>'+y+'년</option>';
+  for(var m=1;m<=12;m++)ms+='<option value="'+(m<10?'0':'')+m+'"'+(m===mm?' selected':'')+'>'+m+'월</option>';
+  return '<div class="pto-r"><select class="pto-y" aria-label="몇 년까지">'+ys+'</select><select class="pto-m" aria-label="몇 월까지">'+ms+'</select><span class="pto-t">까지</span>'
+    +'<span class="pto-e"><span class="pt-v"><input type="text" inputmode="numeric" class="pto-v" id="'+id+'" value="'+(r!=null?Number(r).toLocaleString('ko-KR'):'')+'" aria-label="예전 회사 시급" placeholder="원 단위 숫자" onblur="ptFmt(this)"><i>원</i></span>'
+    +'<button type="button" class="pto-x" aria-label="이 줄 지우기" onclick="ptOldDel(this)">×</button></span></div>';   // 금액과 × 는 함께 줄바꿈
+}
+function ptOldAdd(){var b=document.getElementById('ptOld');if(b){b.insertAdjacentHTML('beforeend',ptOldRow(null,null));var l=b.lastElementChild;var i=l&&l.querySelector('.pto-v');if(i)try{i.focus();}catch(e){}}}
+function ptOldDel(btn){var r=btn&&btn.closest?btn.closest('.pto-r'):null;if(r)r.remove();}
+function ptOldRead(){
+  var out=[],bad=false,dup=false,seen={};
+  document.querySelectorAll('#ptOld .pto-r').forEach(function(r){
+    var v=r.querySelector('.pto-v'),t=String((v&&v.value)||'').trim();if(!t)return;
+    var n=ptNum(v.id),u=r.querySelector('.pto-y').value+'-'+r.querySelector('.pto-m').value;
+    if(!(n>=1000&&n<=100000000)){bad=true;return;}
+    if(seen[u]){dup=true;return;}seen[u]=1;out.push({u:u,r:n});
+  });
+  out.sort(function(a,b){return a.u<b.u?-1:a.u>b.u?1:0;});
+  return {list:out,bad:bad,dup:dup};
 }
 function ptFmt(el){const v=ptNum(el.id);if(v>=1000)el.value=v.toLocaleString('ko-KR');}
 function ptNum(id){
@@ -2629,11 +2691,15 @@ async function savePriceTable(){   // (261106 운영-003 20 저장엔진 v2) 트
   if(!(s0>=1000&&s1>=1000))bad=bad||'2번 색보정 구매';
   const _phEl=document.getElementById('pt_pa_hour'),_phT=String((_phEl&&_phEl.value)||'').trim(),_ph=ptNum('pt_pa_hour');   // (261222 운영-003 38) 회사 시급 — 비워 두면 그대로
   if(_phT){if(!(_ph>=1000&&_ph<=100000000))bad=bad||'회사 시급';else o.pa_hour=_ph;}   // (코덱스 261222) 읽을 때와 같은 범위
+  const _po=ptOldRead();   // (261222 38-3) 예전 회사 시급 — 금액을 지운 줄은 뺌 · 다 지우면 예전 시급 없음
+  if(_po.dup){toast('예전 회사 시급 — 같은 달이 두 번 있어요');return;}
+  if(_po.list.length>24){toast('예전 회사 시급은 24줄까지 적을 수 있어요');return;}   // (코덱스 261222)
+  if(_po.bad)bad=bad||'예전 회사 시급';else o.pa_old=_po.list.length?_po.list:undefined;
   if(bad){toast(bad+' — 금액을 숫자로 적어 주세요 (예: 25000 또는 2.5만)');return;}
   if(s0===s1){toast('2번 색보정 구매 두 금액이 같아요 — 촬영 상황별 두 금액을 적어 주세요');return;}
   o.sel=[s0,s1].sort(function(x,y){return x-y;});
   const base=_ptBase||{};
-  const keys=PRICE_KEYS.map(function(k){return k[0];}).concat(o.pa_hour!=null?['sel','pa_hour']:['sel']).filter(function(k){return v2Canon(o[k])!==v2Canon(base[k]);});
+  const keys=PRICE_KEYS.map(function(k){return k[0];}).concat(o.pa_hour!=null?['sel','pa_hour']:['sel']).concat(['pa_old']).filter(function(k){return v2Canon(o[k])!==v2Canon(base[k]);});
   if(!keys.length){closeP();toast('바뀐 금액이 없어요');return;}
   if(typeof window.MJCAL.tx!=='function'){toast('저장하지 못했어요 — 화면을 다시 열어 주세요');return;}
   const btn=document.getElementById('ptSave');if(btn)btn.disabled=true;
@@ -2736,7 +2802,7 @@ function revColor(k){const p=REV_PARTS.find(function(x){return x.k===k;});return
 // 한 달 집계(b)의 종류별 세부 — [이름, 금액(없으면 null), 경고면 1] · 말풍선과 그 달 목록이 같이 쓴다
 function revDetail(b){
   b=b||{};const bk=b.bk||{},xk=b.xk||{},n=function(o){return (o&&o.n)||0;},m=function(o){return (o&&o.s)||0;};
-  const d={shoot:[['촬영 '+(b.n||0)+'건',null]],buy:[],extra:[]};
+  const d={shoot:[['촬영 '+(b.n||0)+'건',null]],buy:[],extra:[],pa:b.paN?[['회사 '+b.paN+'건 · '+(Math.round((b.paH||0)*100)/100)+'시간',null]]:[]};
   if(b.noAmt)d.shoot.push(['금액 미입력 '+b.noAmt+'건',null,1]);
   if(b.noshN)d.shoot.push(['노쇼 '+b.noshN+'건'+(b.nosh80?' · 80% 환불 '+b.nosh80+'건':'')+(b.noshFull?' · 100% 환불 '+b.noshFull+'건':''),b.noshKeep||0]);
   if(n(bk.buy_raw))d.buy.push(['전체 원본 '+n(bk.buy_raw)+'건',m(bk.buy_raw)]);
@@ -6441,9 +6507,10 @@ const WEEK_TARGET=10;        // 이번 주 촬영 10명 고정
 const REV_PARTS=[
   {k:'shoot',name:'촬영 예약비',color:'#3d9461'},
   {k:'buy',name:'사진 구매',color:'#3f86d8'},
-  {k:'extra',name:'추가 요청',color:'#da6b9a'}
+  {k:'extra',name:'추가 요청',color:'#da6b9a'},
+  {k:'pa',name:'회사 근무',color:'#6d3fa5'}   // (261222 운영-003 38-3) 명진 «이것도 수익이니 대시보드에» · 보라 — 4색 구분 검사(색약·일반) 통과
 ];
-const MONTH_TARGET=3200000;  // 이번 달 수익 320만원 고정
+const MONTH_TARGET=3200000;  // 이번 달 수익 320만원 고정 → (261222 명진) «목표라기 보다 기준» · 촬영 예약비만 견줌(사진 구매·추가 요청·회사는 번외 2차 수입)
 // (운영-003 35, 261221) 총수익 계산은 이 줄부터 — PIN 을 기억한 기기는 페이지를 읽는 도중(위 enter())에 달력을 그리는데, 그때는 촬영 종류 목록(DASH_SHOOT)이 아직 없어
 // 오류가 나 나머지 스크립트가 안 돌았다(폰 홈 화면 아이콘·PC 에서 «받는 중»에서 안 넘어감 — 261221 명진 «폰으로 안열려»). 다 읽은 뒤 제목 총수익을 채운다.
 window._moneyReady=true;setTimeout(function(){try{updCalMoney();}catch(e){}},0);
@@ -6498,7 +6565,7 @@ function dashData(){
   D.weekEvs=maydlyEvents.filter(function(e){return isShootEv(e)&&e.date>=wkFrom&&e.date<=wkTo;});
   // 월별 집계
   D.byMonth={};
-  const newB=function(){return{n:0,sum:0,noAmt:0,noAmtEvs:[],upto:{},uptoSum:{},
+  const newB=function(){return{n:0,sum:0,noAmt:0,noAmtEvs:[],upto:{},uptoSum:{},pa:0,paH:0,paN:0,uptoPa:{},
       shoot:0,buy:0,extra:0,noBuyAmt:0,noWm:0,noshN:0,noshKeep:0,nosh80:0,noshFull:0,
       bk:{buy_raw:{n:0,s:0},buy_color:{n:0,s:0},buy_select:{n:0,s:0}},xk:{ret:{n:0,s:0},wm:{n:0,s:0},rush:{n:0,s:0}}};};
   maydlyEvents.forEach(function(e){
@@ -6531,6 +6598,16 @@ function dashData(){
     b.noshKeep+=k.keep;b.shoot+=k.keep;b.sum+=k.keep;
     const dd=Number(e.date.slice(8));b.uptoSum[dd]=(b.uptoSum[dd]||0)+k.keep;
   });
+  // (261222 운영-003 38-3) 회사 근무 — 일한 시간(30분 단위) × 그 달 회사 시급(금액표). 시급이 없으면 안 셈. 달력 제목 «회사 ○시간/○원»과 같은 기록
+  maydlyEvents.forEach(function(e){
+    if(!e||e.label!=='pa_shoot'||e.allDay||e.status==='cancel'||e.id>=90000)return;
+    const p=paPay(e);if(p==null)return;
+    const mk=mkOf(e.date);if(!mk)return;
+    const b=D.byMonth[mk]||(D.byMonth[mk]=newB());
+    b.pa+=p;b.paH+=paWorkH(e);b.paN++;b.sum+=p;
+    const dd=Number(e.date.slice(8));b.uptoSum[dd]=(b.uptoSum[dd]||0)+p;b.uptoPa[dd]=(b.uptoPa[dd]||0)+p;
+  });
+  D.hasPa=Object.keys(D.byMonth).some(function(k){return D.byMonth[k].pa>0;});
   D.mk=thisMk; D.day=day;
   // 알림
   const al=buildAlerts();
@@ -6669,7 +6746,7 @@ function dashMonth(mk){
   const lyUp=(function(){if(!lyb||mk!==mkOf(TSTR))return null;const dd=Number(TSTR.slice(8));let t=0;for(const k in lyb.uptoSum)if(Number(k)<=dd)t+=lyb.uptoSum[k];return t;})();   // 이번 달은 작년 같은 날짜까지도(말풍선·3개월 카드와 같은 기준)
   dashList(mk.slice(0,4)+'년 '+mkLabel(mk)+' 촬영 '+(evs.length-nN)+'건'+(nN?' · 노쇼 '+nN+'건':''), evs, '수익 <b>'+manwon(b.sum)+'</b>'+(lyS?(lyUp!=null?' · 작년 같은 기간(1~'+Number(TSTR.slice(8))+'일) '+manwon(lyUp)+'원'+(lyUp>0?' '+revPct(b.sum,lyUp):'')+' · 작년 '+mkLabel(mk)+' 전체 '+manwon(lyS)+'원':' · 작년 같은 달 '+manwon(lyS)+'원 '+revPct(b.sum,lyS)):'')+(b.noAmt?' · 금액 미입력 '+b.noAmt+'건':'')+((b.noBuyAmt||0)+(b.noWm||0)?' · 확인 필요 '+((b.noBuyAmt||0)+(b.noWm||0))+'건':'')
     +(function(){const det=revDetail(b);
-      return '<div class="msum">'+REV_PARTS.map(function(p){
+      return '<div class="msum">'+REV_PARTS.filter(function(p){return p.k!=='pa'||(b.pa||0)>0;}).map(function(p){
         return '<div class="ms-r"><i style="background:'+p.color+'"></i><span>'+p.name+'</span><b>'+manwon(b[p.k]||0)+'원</b></div>'
           +det[p.k].map(function(x){return '<div class="ms-d'+(x[2]?' tw':'')+'"><span>'+x[0]+'</span>'+(x[1]!=null?'<b>'+manwon(x[1])+'원</b>':'')+'</div>';}).join('');
       }).join('')+'<div class="ms-t"><span>합계</span><b>'+manwon(b.sum||0)+'원</b></div></div>';})());
@@ -6720,7 +6797,14 @@ function dashNoAmt(){
 // 기간 바꾸기는 이 칸만 다시 그린다(대시보드 전체를 다시 그리지 않음 — 숫자 굴러가기·스크롤 그대로).
 const REV_SPANS=[3,6,12];
 function revSpanOk(n){n=Number(n);return REV_SPANS.indexOf(n)>=0?n:6;}
-const REV_VIEW={span:(function(){try{return revSpanOk(localStorage.getItem('maydly_rev_span'));}catch(e){return 6;}})(),off:0};
+const REV_VIEW={span:(function(){try{return revSpanOk(localStorage.getItem('maydly_rev_span'));}catch(e){return 6;}})(),off:0,
+  kind:(function(){try{const k=localStorage.getItem('maydly_rev_kind');return k==='shoot'||k==='pa'?k:'all';}catch(e){return 'all';}})()};   // (261222 38-3) 전체 · 촬영만 · 회사만
+// (261222 38-3) 보는 수익 — all 전체 · shoot 촬영만(촬영 예약비·사진 구매·추가 요청) · pa 회사만. 회사 금액이 없으면(시급 없음) 늘 전체
+function revKind(D){return D&&D.hasPa?REV_VIEW.kind:'all';}
+function revVal(b,k){b=b||{};const pa=b.pa||0;return k==='pa'?pa:k==='shoot'?(b.sum||0)-pa:(b.sum||0);}
+function revPartsOf(k){return REV_PARTS.filter(function(p){return k==='pa'?p.k==='pa':k==='shoot'?p.k!=='pa':true;});}
+function revUpto(b,dd,k){let t=0,tp=0;if(!b)return 0;for(const x in (b.uptoSum||{}))if(Number(x)<=dd)t+=b.uptoSum[x];for(const x in (b.uptoPa||{}))if(Number(x)<=dd)tp+=b.uptoPa[x];return k==='pa'?tp:k==='shoot'?t-tp:t;}
+function revKindSet(k){k=k==='shoot'||k==='pa'?k:'all';if(REV_VIEW.kind===k)return;REV_VIEW.kind=k;try{localStorage.setItem('maydly_rev_kind',k);}catch(e){}revRedraw('k'+k);}
 function revMonths(D){
   const a=[];
   if(REV_VIEW.span===12){const y=Number(D.mk.slice(0,4))-REV_VIEW.off;for(let i=1;i<=12;i++)a.push(y+'-'+pad(i));return a;}
@@ -6728,10 +6812,10 @@ function revMonths(D){
 }
 function revFirstMk(){   // 촬영 기록이 있는 가장 이른 달 — 그보다 앞으로는 안 넘어가게
   let m=null;
-  maydlyEvents.forEach(function(e){if(!e||!DASH_SHOOT.includes(e.label))return;const k=mkOf(e.date||'');if(/^\d{4}-\d{2}$/.test(k)&&(m==null||k<m))m=k;});
+  maydlyEvents.forEach(function(e){if(!e||!(DASH_SHOOT.includes(e.label)||(e.label==='pa_shoot'&&!e.allDay&&e.status!=='cancel'&&!(e.id>=90000)&&paPay(e)!=null)))return;const k=mkOf(e.date||'');if(/^\d{4}-\d{2}$/.test(k)&&(m==null||k<m))m=k;});
   return m;
 }
-function revLySum(D,m){const b=D.byMonth[addMk(m,-12)];return b&&b.sum>0?b.sum:0;}
+function revLySum(D,m,k){const b=D.byMonth[addMk(m,-12)];const v=b?revVal(b,k||'all'):0;return v>0?v:0;}
 function revRangeLabel(ms){
   if(REV_VIEW.span===12)return ms[0].slice(0,4)+'년';
   const a=ms[0],b=ms[ms.length-1];
@@ -6740,18 +6824,20 @@ function revRangeLabel(ms){
 function revPct(now,base){const p=Math.round((now-base)/base*100);return '<span style="font-weight:800;color:'+(p>0?'#3f7a4a':p<0?'#c0483c':'#5d6b60')+'">'+(p>0?'▲':p<0?'▼':'')+Math.abs(p)+'%</span>';}
 function revCardHtml(D){
   const ms=revMonths(D),N=ms.length,yr=N===12,q3=N===3;
-  const sums=ms.map(function(m){return (D.byMonth[m]||{sum:0}).sum;});
-  const lys=ms.map(function(m){return revLySum(D,m);});
+  const K=revKind(D),PARTS=revPartsOf(K),goalOn=K!=='pa';   // (261222 38-3) 보는 수익 · 기준선은 회사만 볼 때 안 그림
+  const sums=ms.map(function(m){return revVal(D.byMonth[m],K);});
+  const lys=ms.map(function(m){return revLySum(D,m,K);});
   const hasLy=lys.some(function(v){return v>0;});
+  const hasPa=K!=='shoot'&&ms.some(function(m){return ((D.byMonth[m]||{}).pa||0)>0;});   // (261222 38-3) 이 기간에 회사 금액이 보이면 이름표·안내에 «회사 근무»
   const smx=Math.max.apply(null,sums.concat(lys,[1]));
-  const H=hasLy?112:118, base=Math.max(smx,MONTH_TARGET);   // 막대 영역 높이(작년 선 위에 숫자 자리 남김)
+  const H=hasLy?112:118, base=goalOn?Math.max(smx,MONTH_TARGET):smx;   // 막대 영역 높이(작년 선 위에 숫자 자리 남김)
   // (261103 명진 «촬영 예약비와 전부 별도로, 색을 다르게») 아래부터 촬영 예약비 · 사진 구매 · 추가 요청을 쌓는다.
   // 막대 전체 높이는 합계에 비례(누적값으로 반올림해 조각 합 = 전체). 아주 작은 조각도 보이게 최소 높이(맨 아래 3px,
   // 위 조각은 흰 틈 2px 포함 5px)를 주되, 늘어난 만큼은 가장 큰 조각에서 덜어 전체 높이는 그대로 둔다.
   const barCols=ms.map(function(m,i){
-    const v=sums[i], hit=v>=MONTH_TARGET, bm=D.byMonth[m]||{}, cur=m===D.mk, fut=m>D.mk;
+    const bm=D.byMonth[m]||{}, v=sums[i], hit=goalOn&&(bm.shoot||0)>=MONTH_TARGET, cur=m===D.mk, fut=m>D.mk;   // (261222 38-3) 기준은 촬영 예약비만
     const tot=Math.max(3,Math.round(H*v/base));
-    const xs=REV_PARTS.map(function(p){return Math.max(0,bm[p.k]||0);});
+    const xs=PARTS.map(function(p){return Math.max(0,bm[p.k]||0);});
     const hs=[];let acc=0,prevY=0;
     xs.forEach(function(x){acc+=x;const y=v>0?Math.round(tot*acc/v):0;hs.push(y-prevY);prevY=y;});
     let need=0;
@@ -6759,11 +6845,11 @@ function revCardHtml(D){
     xs.forEach(function(x,j){if(x<=0)return;const mn=j===firstNz?3:5;if(hs[j]<mn){need+=mn-hs[j];hs[j]=mn;}});
     if(need&&xs[big]>0)hs[big]=Math.max(big===firstNz?3:5,hs[big]-need);
     const segs=[];
-    REV_PARTS.forEach(function(p,j){if(xs[j]>0)segs.push('<span class="sg" style="height:'+hs[j]+'px;background:'+p.color+'"></span>');});
+    PARTS.forEach(function(p,j){if(xs[j]>0)segs.push('<span class="sg" style="height:'+hs[j]+'px;background:'+p.color+'"></span>');});
     if(!segs.length)segs.push('<span class="sg sg0" style="height:3px"></span>');
     const lyH=lys[i]>0?Math.max(2,Math.round(H*lys[i]/base)):null;
     const lift=lyH!=null&&lyH>tot-4&&lyH<tot+22?lyH-tot+4:0;   // 작년 선이 숫자 자리(막대 바로 위)에 걸릴 때만 숫자를 선 위로 — 선이 훨씬 높으면 숫자는 막대 위 그대로
-    const aria=m.slice(0,4)+'년 '+mkLabel(m)+(fut?' 예약':'')+' 합계 '+manwon(v)+'원 — '+REV_PARTS.map(function(p){return p.name+' '+manwon(bm[p.k]||0)+'원';}).join(' · ')
+    const aria=m.slice(0,4)+'년 '+mkLabel(m)+(fut?' 예약':'')+' 합계 '+manwon(v)+'원 — '+PARTS.map(function(p){return p.name+' '+manwon(bm[p.k]||0)+'원';}).join(' · ')
       +(lys[i]>0?' · 작년 같은 달 '+manwon(lys[i])+'원':'');
     return '<div class="rcol'+(cur?' cur':'')+(fut?' fut':'')+'" tabindex="0" data-mk="'+m+'" aria-label="'+aria+'" onclick="dashMonth(\''+m+'\')">'
       +'<b class="rbv'+(hit?' hit':'')+'"'+(lift?' style="margin-bottom:'+(3+lift)+'px"':'')+'>'+manwon(v)+'</b>'
@@ -6777,7 +6863,7 @@ function revCardHtml(D){
       +(!yr&&d!=null&&Math.abs(d)>=10000?'<u class="'+(d>0?'up':'dn')+'">'+(d>0?'▲':'▼')+manwon(Math.abs(d))+'</u>':'')
       +'</div>';
   }).join('');
-  const goalBottom=Math.round(H*MONTH_TARGET/base);
+  const goalBottom=goalOn?Math.round(H*MONTH_TARGET/base):0;
   const first=revFirstMk(), canPrev=!!first&&ms[0]>first, canNext=REV_VIEW.off>0;
   const sw='<div class="rsw" role="group" aria-label="보는 기간">'
     +REV_SPANS.map(function(n){const on=REV_VIEW.span===n;return '<button type="button" data-rk="s'+n+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="revSpan('+n+')">'+(n===12?'1년':n+'개월')+'</button>';}).join('')+'</div>';
@@ -6786,7 +6872,8 @@ function revCardHtml(D){
     +'<span class="rrng">'+revRangeLabel(ms)+'</span>'
     +'<button type="button" class="rnb" data-rk="next" aria-label="다음 기간"'+(canNext?'':' disabled')+' onclick="revNav(-1)">›</button>'
     +(REV_VIEW.off?'<button type="button" class="rnow" data-rk="now" onclick="revNav(0)">지금으로</button>':'')
-    +'<span class="dpill goalpill">┄ 목표 '+manwon(MONTH_TARGET)+'</span></div>';
+    +(goalOn?'<span class="dpill goalpill">┄ 기준 '+manwon(MONTH_TARGET)+'</span>':'')+'</div>'
+    +(D.hasPa?'<div class="rkind" role="group" aria-label="보는 수익">'+[['all','전체'],['shoot','촬영만'],['pa','회사만']].map(function(x){const on=K===x[0];return '<button type="button" data-rk="k'+x[0]+'" class="'+(on?'on':'')+(x[0]==='pa'?' kp':'')+'" aria-pressed="'+on+'" onclick="revKindSet(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>':'');   // (261222 38-3)
   // 이 기간 합계와 작년 같은 기간 — 아직 안 온 달(예약만 있는 달)은 양쪽 다 뺀다.
   // 견주기(▲▼%)는 작년 금액이 있는 달끼리만 — 작년 0원(기록 없음)인 달을 올해 쪽에만 넣으면 %가 부풀기 때문
   const pi=[];ms.forEach(function(m,i){if(m<=D.mk)pi.push(i);});
@@ -6795,16 +6882,18 @@ function revCardHtml(D){
     const sNow=pi.reduce(function(t,i){return t+sums[i];},0);
     const pr=pi.filter(function(i){return lys[i]>0;});
     const cNow=pr.reduce(function(t,i){return t+sums[i];},0), sLy=pr.reduce(function(t,i){return t+lys[i];},0);
-    sumLine='<div class="rsum"><span>'+(yr?ms[0].slice(0,4)+'년':'이 '+N+'개월')+' 합계 <b>'+manwon(sNow)+'</b>'+(ms[N-1]>D.mk?' <small>(이번 달까지)</small>':'')+'</span>'
+    sumLine='<div class="rsum"><span>'+(yr?ms[0].slice(0,4)+'년':'이 '+N+'개월')+(K==='shoot'?' 촬영':K==='pa'?' 회사':'')+' 합계 <b>'+manwon(sNow)+'</b>'+(ms[N-1]>D.mk?' <small>(이번 달까지)</small>':'')+'</span>'
       +'<span>작년 같은 기간 '+(sLy>0?'<b>'+manwon(sLy)+'</b> '+revPct(cNow,sLy)+(pr.length<pi.length?' <small>(작년 금액 있는 '+pr.length+'개월끼리)</small>':''):'<i>금액 기록 없음</i>')+'</span></div>';
   }
   return '<div class="dcard c-rev'+(yr?' yr':'')+(q3?' q3':'')+'"><div class="dch"><h2>수익 추이</h2>'+sw+'</div>'+nav
-    +'<div class="rbs"><div class="rbarea"><div class="goalline" style="bottom:'+goalBottom+'px"></div>'+barCols+'</div>'
+    +'<div class="rbs"><div class="rbarea">'+(goalOn?'<div class="goalline" style="bottom:'+goalBottom+'px"></div>':'')+barCols+'</div>'
     +'<div class="rlabs">'+labCols+'</div></div>'
-    +'<div class="mlg rlg">'+REV_PARTS.map(function(p){return '<span><i style="background:'+p.color+'"></i>'+p.name+'</span>';}).join('')
+    +'<div class="mlg rlg">'+PARTS.filter(function(p){return p.k!=='pa'||hasPa;}).map(function(p){return '<span><i style="background:'+p.color+'"></i>'+p.name+'</span>';}).join('')
       +(hasLy?'<span><i class="lyk"></i>작년 같은 달</span>':'')+'</div>'
     +sumLine
-    +'<div class="dnote">점선이 목표 '+manwon(MONTH_TARGET)+'입니다 · 막대 위 숫자는 세 가지를 더한 합계'
+    +'<div class="dnote">'+(goalOn?'점선은 기준 '+manwon(MONTH_TARGET)+' — 촬영 예약비(초록)만 견줍니다(사진 구매·추가 요청·회사는 번외 2차 수입) · 막대 위 숫자는 '
+        +(K==='shoot'?'촬영 세 가지':hasPa?'네 가지(회사 근무 포함)':'세 가지')+'를 더한 합계'
+        :'회사 근무 = 기록마다 일한 시간(30분 단위) × 그 달 회사 시급 · 막대 위 숫자는 회사 근무 합계')
       +(hasLy?' · 진한 선은 작년 같은 달 합계':'')
       +(yr?'':' · 막대 아래 숫자는 전월 대비 증감')
       +' · 금액 미입력·확인 필요 건은 빠져 있습니다 · 막대를 누르면 그 달 내역</div>'+moneyDashLine()+'</div>';
@@ -6856,7 +6945,7 @@ function renderDash(){
       +(isNext?'':(function(){
           const lySum=isCur?sumUpto(ly(mk),D.day):(D.byMonth[ly(mk)]||{sum:0}).sum;
           const gap=b.sum-lySum;
-          return '<div class="m3money">수익 <b>'+manwon(b.sum)+'</b>'
+          return '<div class="m3money">수익 <b>'+manwon(b.sum)+'</b>'+((b.pa||0)>0?'<span class="m3pa">회사 '+manwon(b.pa)+' 포함</span>':'')
             +'<span class="m3ly">작년 '+manwon(lySum)+'</span>'
             +'<em class="'+(gap>=0?'up':'dn')+'">'+(gap>=0?'▲ ':'▼ ')+manwon(Math.abs(gap))+'</em></div>';
         })())
@@ -6918,13 +7007,14 @@ function renderDash(){
           +'<div class="v'+(d<0?' v-dn':'')+'">'+n+'<u class="goal">/'+WEEK_TARGET+'</u></div>'+tag+'</div>';
       })()
      +(function(){
-        const gap=cur.sum-MONTH_TARGET;
+        const gap=(cur.shoot||0)-MONTH_TARGET;   // (261222 38-3) 기준은 촬영 예약비만 — 큰 숫자는 전체 수익
         if(!PRICES)return '<div class="kpi clickable" onclick="'+(myRole()==='mj'?'openPriceTable()':'dashNoAmt()')+'"><div class="t"><span class="lb">이번 달 수익</span><span class="ic"><svg class="mi" aria-hidden="true"><use href="#i-wallet"/></svg></span></div>'
           +'<div class="v">—<u class="goal">/'+manwon(MONTH_TARGET)+'</u></div><span class="dtag">💰 금액표 필요</span></div>';   // 금액표를 읽기 전엔 수익을 셀 수 없다
         return '<div class="kpi clickable'+(gap<0?' lv-d3':'')+'" onclick="dashNoAmt()"><div class="t"><span class="lb">이번 달 수익</span><span class="ic"><svg class="mi" aria-hidden="true"><use href="#i-wallet"/></svg></span></div>'
-          +'<div class="v '+(gap<0?'v-dn':'v-up')+'">'+manwon(cur.sum)+'<u class="goal">/'+manwon(MONTH_TARGET)+'</u></div>'
-          +'<span class="dtag '+(gap<0?'dn':'up')+'">'+(gap<0?manwon(-gap)+' 부족':manwon(gap)+' 초과')
-          +((cur.noAmt||0)+(cur.noBuyAmt||0)+(cur.noWm||0)?' · 미입력 '+((cur.noAmt||0)+(cur.noBuyAmt||0)+(cur.noWm||0))+'건':'')+'</span></div>';
+          +'<div class="v '+(gap<0?'v-dn':'v-up')+'">'+manwon(cur.sum)+'</div>'
+          +'<span class="dtag kw '+(gap<0?'dn':'up')+'">예약비 '+manwon(cur.shoot||0)+' · 기준 '+manwon(MONTH_TARGET)+(gap<0?'까지 '+manwon(-gap):' 넘음')+'</span>'
+          +'<div class="kx">'+((cur.noAmt||0)+(cur.noBuyAmt||0)+(cur.noWm||0)?'<span class="dtag nt">미입력 '+((cur.noAmt||0)+(cur.noBuyAmt||0)+(cur.noWm||0))+'건</span>':'')
+          +((cur.pa||0)>0?'<span class="dtag kpa"><i></i>회사 '+manwon(cur.pa)+' 포함</span>':'')+'</div></div>';   // (261222 38-3) 기준 글은 두 줄까지 · 미입력·회사는 따로
       })()
      +'<div class="kpi clickable'+(D.late.length?' lv-over':'')+'" onclick="navTab(\'alert\')"><div class="t"><span class="lb">보낼 날 지난 일</span><span class="ic"><svg class="mi" aria-hidden="true"><use href="#i-clock"/></svg></span></div><div class="v'+(D.late.length?' v-dn':'')+'">'+D.late.length+'</div>'
        +'<span class="dtag '+(D.late.length?'dn':'up')+'">'+(D.late.length?'눌러서 알림으로':'밀린 것 없음')+'</span></div>'
@@ -8044,7 +8134,7 @@ function mCell(ds,dn,dim,nLn,ovIds,nPl){
     // PA(스튜디오)는 기록용 — 항상 칸 맨 아래에 흐리고 작게 (자정 넘는 것도 위로 안 올림)
     if(e.label==='pa_shoot'){
       if(_paOn)return;   // (261221 운영-003 38) 칸 맨 아래 한 줄 막대(mPaHtml)로 그린다
-      paHtml+=`<div class="m-bar" data-id="${e.id}" style="background:#f0eff4;color:#8a81a0;font-size:10px;font-weight:600;line-height:1.35" onclick="event.stopPropagation();openD(${e.id})">${nameTag(e,L.name,1)}</div>`;
+      paHtml+=`<div class="m-bar" data-id="${e.id}" style="background:#ebe4fb;color:#5a3fb0;font-size:10px;font-weight:600;line-height:1.35" onclick="event.stopPropagation();openD(${e.id})">${nameTag(e,L.name,1)}</div>`;
       return;
     }
     const isNosh=e.status==='nosh';
@@ -8167,10 +8257,10 @@ function updCalMoney(){try{updCalPa();}catch(_){}const x=document.getElementById
 function updCalPa(){var x=document.getElementById('calPa');if(!x)return;var h='';if(window._moneyReady){try{h=calPaHtml();}catch(e){h='';}}if(x.innerHTML!==h)x.innerHTML=h;}
 function calPaHtml(){   // (261222 운영-003 38) 보고 있는 달(일 보기 = 그날) 회사 근무 — 일한 시간 합 · 금액 합(시급이 있으면)
   if(typeof curDate==='undefined'||!curDate)return'';
-  var day=calView==='day',k=day?fd(curDate):(curDate.getFullYear()+'-'+pad(curDate.getMonth()+1)),h=0,n=0,r=paRate();
-  maydlyEvents.forEach(function(e){if(!e||e.label!=='pa_shoot'||e.allDay||e.status==='cancel'||e.id>=90000)return;var d=String(e.date||'');if(day?d!==k:mkOf(d)!==k)return;h+=paWorkH(e);n++;});
+  var day=calView==='day',k=day?fd(curDate):(curDate.getFullYear()+'-'+pad(curDate.getMonth()+1)),h=0,n=0,pay=0,anyR=false;
+  maydlyEvents.forEach(function(e){if(!e||e.label!=='pa_shoot'||e.allDay||e.status==='cancel'||e.id>=90000)return;var d=String(e.date||'');if(day?d!==k:mkOf(d)!==k)return;h+=paWorkH(e);n++;var p=paPay(e);if(p!=null){pay+=p;anyR=true;}});   // (38-3) 금액은 기록마다 그 달 시급으로
   if(!n)return'';h=Math.round(h*100)/100;
-  return '<span>회사 '+h+'시간</span>'+(r!=null?'<b>'+Math.round(h*r).toLocaleString('ko-KR')+'원</b>':'');
+  return '<span>회사 '+h+'시간</span>'+(anyR?'<b>'+pay.toLocaleString('ko-KR')+'원</b>':'');
 }
 function wonTxt(v){v=Math.round(Number(v)||0);return v&&v%10000===0?(v/10000).toLocaleString('ko-KR')+'만원':v.toLocaleString('ko-KR')+'원';}
 function dayMoneyHtml(ds){if(!window._moneyReady)return'';try{return dayMoneyHtml0(ds);}catch(e){try{console.warn('그날 총수익 계산 건너뜀',e);}catch(_){}return'';}}
@@ -10116,25 +10206,26 @@ function mergeIcal() {
     try{
       var mk=col.getAttribute('data-mk'); if(!mk) return;
       var D=dashD(), b=(D.byMonth||{})[mk]||{n:0,sum:0,noAmt:0};
+      var K=(typeof revKind==='function')?revKind(D):'all', V=function(x){return (typeof revVal==='function')?revVal(x,K):((x&&x.sum)||0);}, bv=V(b);   // (261222 38-3) 보는 수익
       var ly=String(Number(mk.slice(0,4))-1)+mk.slice(4), lb=(D.byMonth||{})[ly]||null;
       var yr=mk.slice(0,4), mon=Number(mk.slice(5,7));
       var delta='', pctTag=function(now,base){ var p=Math.round((now-base)/base*100); return ' <span class="ty '+(p>0?'t-up':p<0?'t-dn':'t-eq')+'">'+(p>0?'▲ ':p<0?'▼ ':'')+Math.abs(p)+'%</span>'; };
       if(lb&&mk===D.mk){   // 진행 중인 달: 3개월 카드와 같은 기준(작년 같은 날짜까지)
-        var lyUp=0; for(var dk in (lb.uptoSum||{})) if(Number(dk)<=D.day) lyUp+=lb.uptoSum[dk];
-        delta='<div class="tf">작년 같은 기간(1~'+D.day+'일) '+won(lyUp)+(lyUp>0?pctTag(b.sum,lyUp):'')+'</div>'
-          +(lb.sum>0?'<div class="tf">작년 '+mon+'월 전체 '+won(lb.sum)+'</div>':'');
-      } else if(lb&&lb.sum>0){
-        delta='<div class="tf">작년 같은 달 '+won(lb.sum)+pctTag(b.sum,lb.sum)+'</div>'; }
-      var goal=(typeof MONTH_TARGET==='number')?('<div class="tf">목표 '+won(MONTH_TARGET)+' 대비 '+(b.sum>=MONTH_TARGET?'달성':won(MONTH_TARGET-b.sum)+' 부족')+'</div>'):'';
+        var lyUp=(typeof revUpto==='function')?revUpto(lb,D.day,K):0, lbv=V(lb);
+        delta='<div class="tf">작년 같은 기간(1~'+D.day+'일) '+won(lyUp)+(lyUp>0?pctTag(bv,lyUp):'')+'</div>'
+          +(lbv>0?'<div class="tf">작년 '+mon+'월 전체 '+won(lbv)+'</div>':'');
+      } else if(lb&&V(lb)>0){
+        delta='<div class="tf">작년 같은 달 '+won(V(lb))+pctTag(bv,V(lb))+'</div>'; }
+      var sh=b.shoot||0, goal=(typeof MONTH_TARGET==='number'&&K!=='pa')?('<div class="tf">기준 '+won(MONTH_TARGET)+' — 촬영 예약비 '+won(sh)+' · '+(sh>=MONTH_TARGET?'기준 넘음':won(MONTH_TARGET-sh)+' 부족')+'</div>'):'';   // (261222 38-3) 기준은 촬영 예약비만
       var t=ensureTip(), first=!t.classList.contains('on');
       // (261103) 촬영 예약비 · 사진 구매 · 추가 요청 — 막대와 같은 색, 줄마다 아래에 항목
       var det=(typeof revDetail==='function')?revDetail(b):{};
-      var rows=((typeof REV_PARTS!=='undefined')?REV_PARTS:[]).map(function(p){
+      var rows=((typeof revPartsOf==='function')?revPartsOf(K):(typeof REV_PARTS!=='undefined')?REV_PARTS:[]).filter(function(p){ return p.k!=='pa'||(b.pa||0)>0; }).map(function(p){
         return '<div class="tr"><i style="background:'+p.color+'"></i>'+p.name+'<b>'+won(b[p.k]||0)+'</b></div>'
           +(det[p.k]||[]).map(function(x){ return '<div class="ts'+(x[2]?' tw':'')+'"><span>'+x[0]+'</span>'+(x[1]!=null?'<b>'+won(x[1])+'</b>':'')+'</div>'; }).join(''); }).join('');
       t.innerHTML='<div class="th">'+mon+'월<small>'+yr+'년'+(mk===D.mk?' · 진행 중':'')+'</small></div>'
         +rows
-        +'<div class="tr tt">합계<b data-v="'+(b.sum||0)+'">'+won(b.sum||0)+'</b></div>'
+        +'<div class="tr tt">'+(K==='shoot'?'촬영 합계':K==='pa'?'회사 합계':'합계')+'<b data-v="'+bv+'">'+won(bv)+'</b></div>'
         +delta+goal;
       var r=col.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
       var x=Math.round(Math.max(8,Math.min(window.innerWidth-tw-8,r.left+r.width/2-tw/2)));
@@ -10145,7 +10236,7 @@ function mergeIcal() {
       document.querySelectorAll('#pg-dash .rcol.on').forEach(function(c){ if(c!==col) c.classList.remove('on'); });
       col.classList.add('on'); tipCol=col;
       // 금액 굴러감 — 처음엔 0에서, 막대를 옮기면 보던 값에서
-      var bEl=t.querySelector('b[data-v]'), to=b.sum, from=first?0:tipShown;
+      var bEl=t.querySelector('b[data-v]'), to=bv, from=first?0:tipShown;
       cancelAnimationFrame(tipRaf);
       if(reduced()||from===to){ tipShown=to; return; }
       var t0=0, dur=340;
