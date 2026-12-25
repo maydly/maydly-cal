@@ -10037,6 +10037,268 @@ function mergeIcal() {
   wrap('openEdit',function(){r26FormHook();});
 })();
 </script>
+<style id="r39-css">
+/* 운영-050 촬영 노트 (261225) */
+.r39-x.det-r{cursor:pointer;align-items:center;-webkit-tap-highlight-color:transparent}
+.r39-x .r39v{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+.r39-x .r39t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r39-x .r39w{color:#2f6b3a;font-weight:700}
+.r39-x .r39d{color:var(--hz-mute,#8a978c)}
+.r39-x .r39a{flex:0 0 auto;color:var(--hz-mute,#8a978c);font-size:15px}
+.r39s{flex:0 0 auto;font-weight:800;color:#2f6b3a;background:#e6f1e2;border-radius:6px;padding:1px 7px;font-size:12.5px;line-height:1.5}
+.r39-x.dim .r39d{color:#8a6a20;font-weight:600}   /* 이름만 같음 — 흐리게 말고 주의 색(누를 수 있는 줄 · 코덱스) */
+.r39ov{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;z-index:310!important}
+.r39pn .r39-sub{font-size:12.5px;color:var(--hz-mute,#8a978c);margin:-8px 0 6px}
+.r39-rt{display:flex;align-items:center;gap:8px;width:100%;padding:12px 0;border:0;border-bottom:1px solid #eef2ec;background:none;font:inherit;font-size:15px;text-align:left;cursor:pointer;color:inherit}
+.r39-rt .r39-rl{font-weight:700;color:#3d4a40}
+.r39-rt .r39-rv{flex:1;color:var(--hz-mute,#8a978c);font-size:13px}
+.r39-rt .r39-ch{color:#2f6b3a;font-weight:700;font-size:13.5px}
+.r39-rt.on{border-bottom:0;padding-bottom:6px}
+.r39-sc{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 4px}
+.r39-sc button{border:1px solid #d6e2d3;background:#fff;border-radius:9px;min-height:44px;font:inherit;font-size:15px;font-weight:700;color:#5d6b60;padding:0;cursor:pointer}
+.r39-sc button.on{background:#2f6b3a;border-color:#2f6b3a;color:#fff}
+.r39-l{display:block;font-size:12.5px;color:var(--hz-mute,#8a978c);margin:14px 0 6px;font-weight:700}
+.r39-ta{width:100%;box-sizing:border-box;min-height:88px;border:1px solid #d6e2d3;border-radius:10px;padding:10px 11px;font:inherit;font-size:16px;line-height:1.55;background:#fff;color:var(--hz-ink,#1f2a22);resize:vertical}
+.r39-ta::placeholder{color:#a9b3a8}
+.r39-msg{font-size:12.5px;line-height:1.5;margin:8px 0 0;color:#8a6a20}
+.r39-msg.err{color:#a04848}
+.r39-btns{display:flex;gap:8px;margin-top:14px}
+.r39-sv{flex:1;border:0;border-radius:11px;background:#2f6b3a;color:#fff;font:inherit;font-size:15.5px;font-weight:800;min-height:48px;cursor:pointer}
+.r39-sv[disabled]{opacity:.6}
+.r39-del{border:1px solid #e3d6d6;background:#fff;color:#a04848;border-radius:11px;font:inherit;font-size:13.5px;font-weight:700;min-height:48px;padding:0 16px;cursor:pointer}
+.r39-hrow{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:16px;border:0;border-top:1px solid #e3e8e0;padding:13px 0 4px;background:none;font:inherit;color:#3d4a40;font-weight:700;font-size:14px;cursor:pointer;text-align:left}
+.r39-hrow span{color:var(--hz-mute,#8a978c);transition:transform .15s}
+.r39-hrow.on span{transform:rotate(90deg)}
+.r39-hh{font-size:12.5px;color:var(--hz-mute,#8a978c);font-weight:700;margin:10px 0 2px}
+.r39-h1{padding:9px 0;border-bottom:1px solid #eef2ec;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.r39-h1 small{color:var(--hz-mute,#8a978c);font-size:12.5px}
+.r39-h1 .r39-hn{font-weight:600}
+.r39-h1 .r39-ht{color:#5d6b60;font-size:13px;white-space:pre-line}
+.r39-h1.dim{opacity:.62}
+.r39-dimh{font-size:12.5px;color:#8a6a20;font-weight:700;margin:14px 0 2px}
+</style>
+<script id="r39-note">
+/* ── 운영-050 (261225) 촬영 노트 ──
+   · 촬영이 지난 일정에 «이분 평점(0~10 · 안 골라도 됨) · 기억할 것(대화·그분 이야기) · 다음 촬영 때»를 남긴다.
+   · 상세 창엔 한 줄만(📒 노트 · 쓰기 › / [평점] 다음 촬영 때 첫 줄 ›) — 쓰기는 그 줄을 눌러 여는 노트 창에서.
+     같은 분(인스타·전화가 같음)의 다음 예약엔 «📒 지난 노트» 한 줄 · 이름만 같으면 «같은 이름 노트 — 같은 분인지 확인»(흐리게).
+   · 저장은 일정 기록과 따로 Firestore mj_note/main(서버 규칙으로 명진 계정만 읽고 씀) · 트랜잭션으로 «그 노트만» 바꾼다(다른 기기의 다른 노트는 그대로).
+     한 줄 = {ev,date,label,name,insta,phone,score(null|0~10),talk,next,at} · 일정이 지워져도 노트는 남는다(이름·인스타를 함께 적어 둠).
+   · 수빈 화면엔 줄도 창도 없다. 일정 기록·공개표·고객 화면·허브에 안 들어간다. 알림·배지에 «노트 안 씀»을 넣지 않는다.
+   · 쓰는 중인 글은 이 기기에 임시로 남겨 둔다(끊기거나 창이 닫혀도 다시 열면 되살림) · 저장되면 지운다.
+   · 새 top-level 은 function 과 초기값 없는 var 만(먼저 읽히는 코드가 부를 때 TDZ 로 멈추지 않게 · 35 교훈).
+*/
+var R39;
+function r39S(){
+  if(!R39){
+    R39={doc:'mj_note/main',ck:'maydly_note_v1',dk:'maydly_note_draft_v1',list:[],rev:0,lsn:null,savedAt:0,o:null,mem:{}};
+    try{var c=JSON.parse(localStorage.getItem(R39.ck)||'null');if(c&&Array.isArray(c.list)){R39.list=c.list;R39.rev=Number.isInteger(c.rev)?c.rev:0;}}catch(e){}
+  }
+  return R39;
+}
+function r39On(){try{if(isSubinUser()){var M=window.MJCAL;if(M&&M.user)r39Purge();return false;}return true;}catch(e){return false;}}
+function r39Purge(){var S=r39S();try{if(S.lsn&&typeof S.lsn==='function')S.lsn();}catch(e){}S.lsn=null;S.list=[];S.rev=0;S.mem={};S.o=null;
+  try{localStorage.removeItem(S.ck);localStorage.removeItem(S.dk);}catch(e){}var ov=document.getElementById('r39ov');if(ov){ov.style.display='none';ov.innerHTML='';ov.remove();}var pn=document.getElementById('pn');if(pn)pn.style.visibility='';}
+function r39Sc(v){if(v==null||v==='')return null;v=Number(v);return Number.isInteger(v)&&v>=0&&v<=10?v:null;}   // 평점은 0~10 정수만(그 밖은 «없음»)
+function r39E(s){return r26Esc(s);}
+function r39First(s){return String(s||'').split('\n').map(function(x){return x.trim();}).filter(Boolean)[0]||'';}
+function r39Of(ev){var L=r39S().list;for(var i=0;i<L.length;i++){if(L[i]&&L[i].ev===ev)return L[i];}return null;}
+function r39Can(e){return !!e&&r26IsShoot(e)&&!!String(e.client||'').trim();}
+function r39NId(n){var x=evById(n.ev),id=x?r26IdOf(x):{name:'',insta:'',phone:''};if(!id.name)id.name=r26Name(n.name);if(!id.insta)id.insta=r26Insta(n.insta);if(!id.phone)id.phone=r26Phone(n.phone);return id;}
+function r39Lbl(n){var x=evById(n.ev),k=(x&&x.label)||n.label;return (LABELS[k]&&LABELS[k].name)||'';}
+// 이 일정 말고 같은 분의 노트(lv 2) · 이름만 같은 노트(lv 1) — 최근 날짜 먼저
+function r39Others(e){
+  var fid=r26FullId(e),same=[],nm=[];
+  r39S().list.forEach(function(n){if(!n||n.ev===e.id)return;var lv=r26Same(fid,r39NId(n));if(lv===2)same.push(n);else if(lv===1)nm.push(n);});
+  var by=function(a,b){return String(b.date||'').localeCompare(String(a.date||''));};
+  same.sort(by);nm.sort(by);return{same:same,nm:nm};
+}
+// ── 상세 창 한 줄 ──
+function r39AfterOpenD(id){
+  var pb=document.getElementById('pb');if(!pb)return;
+  pb.querySelectorAll('.r39-x').forEach(function(n){n.remove();});
+  if(!pb.querySelector('[data-v2d]')||!r39On())return;
+  var e=evById(id);if(!r39Can(e))return;
+  r39Listen();
+  var own=r39Of(e.id),t=r26Today(),d=String(e.date||''),O=r39Others(e),lab='',inner='',cls='';
+  if(own){lab='노트';inner=(r39Sc(own.score)!=null?'<span class="r39s">'+r39Sc(own.score)+'</span>':'')+'<span class="r39t">'+r39E(r39First(own.next)||r39First(own.talk))+'</span>';}
+  else if(d>=t&&O.same.length){lab='지난 노트';var p=O.same[0];inner='<span class="r39t">'+r39E(r39First(p.next)||r39First(p.talk)||'평점 '+(r39Sc(p.score)!=null?r39Sc(p.score):'없음'))+'</span>';}
+  else if(d<=t){lab='노트';inner='<span class="r39t r39w">쓰기</span>';}
+  else if(O.nm.length){lab='같은 이름 노트';cls=' dim';inner='<span class="r39t r39d">같은 분인지 확인</span>';}
+  else return;
+  var row=document.createElement('div');row.className='det-r r39-x'+cls;row.setAttribute('role','button');row.tabIndex=0;
+  row.innerHTML='<span class="det-l">📒 '+lab+'</span><span class="r39v">'+inner+'<span class="r39a">›</span></span>';
+  row.onclick=function(){r39Open(e.id);};
+  row.onkeydown=function(k){if(k.key==='Enter'||k.key===' '){k.preventDefault();r39Open(e.id);}};
+  var rows=Array.prototype.slice.call(pb.querySelectorAll('.det-r')),at=null;
+  rows.forEach(function(r){var l=r.querySelector('.det-l');if(l&&/인스타/.test(l.textContent))at=r;});
+  if(!at)rows.forEach(function(r){var l=r.querySelector('.det-l');if(!at&&l&&/고객/.test(l.textContent))at=r;});
+  if(at)at.after(row);else pb.appendChild(row);
+}
+// ── 노트 창 ──
+function r39Ov(){
+  var ov=document.getElementById('r39ov');
+  if(!ov){ov=document.createElement('div');ov.className='ov r39ov';ov.id='r39ov';ov.style.display='none';
+    ov.onclick=function(k){if(k.target===ov)r39Close();};
+    ov.innerHTML='<div class="pn r39pn" id="r39pn" role="dialog" aria-modal="true"></div>';document.body.appendChild(ov);}
+  return ov;
+}
+function r39Drafts(){var S=r39S(),d={};try{d=JSON.parse(localStorage.getItem(S.dk)||'{}');if(!d||typeof d!=='object')d={};}catch(e){d={};}
+  Object.keys(S.mem).forEach(function(k){if(S.mem[k])d[k]=S.mem[k];else delete d[k];});return d;}
+function r39DraftPut(ev,v){var S=r39S();S.mem[ev]=v||0;try{var d=r39Drafts();if(v)d[ev]=v;else delete d[ev];localStorage.setItem(S.dk,JSON.stringify(d));}catch(e){}}
+function r39Open(id){
+  if(!r39On())return;
+  var e=evById(id);if(!r39Can(e))return;
+  var S=r39S(),own=r39Of(e.id),t=r26Today(),d=String(e.date||''),O=r39Others(e);
+  var dr=r39Drafts()[e.id],o={id:e.id,score:own?r39Sc(own.score):null,talk:own?String(own.talk||''):'',next:own?String(own.next||''):'',base:own?String(own.at||''):'',dirty:false,rt:false,
+    write:!!own||d<=t,hist:!own&&d>=t,restored:false,ver:0,busy:false,failed:false};
+  if(dr&&o.write&&(!own||(+dr.at||0)>(Date.parse(own.at||'')||0))&&(dr.talk!==o.talk||dr.next!==o.next||r39Sc(dr.score)!==o.score)){o.score=r39Sc(dr.score);o.talk=String(dr.talk||'');o.next=String(dr.next||'');o.dirty=true;o.restored=true;}
+  S.o=o;r39Draw();
+  var ov=r39Ov();ov.style.display='flex';
+  var pn=document.getElementById('pn');if(pn)pn.style.visibility='hidden';
+  var p=document.getElementById('r39pn');if(p)p.scrollTop=0;
+}
+function r39Draw(msg,err){
+  var S=r39S(),o=S.o;if(!o)return;
+  var e=evById(o.id),p=document.getElementById('r39pn')||(r39Ov(),document.getElementById('r39pn'));
+  if(!e){p.innerHTML='<div class="pn-h">📒 노트<button class="px" type="button" onclick="r39Close()">×</button></div><p class="r39-msg">이 일정이 지워졌어요.</p>';return;}
+  var own=r39Of(e.id),O=r39Others(e),nm=r39E(String(e.client||'').trim()),h='';
+  h+='<div class="pn-h">📒 '+nm+' '+(o.write?'노트':'지난 노트')+'<button class="px" type="button" aria-label="닫기" onclick="r39Close()">×</button></div>';
+  h+='<div class="r39-sub">'+r26Md(e.date)+' '+(o.write?'촬영':'예약')+' · 명진만 봐요</div>';
+  if(o.write){
+    h+='<button type="button" class="r39-rt'+(o.rt?' on':'')+'" onclick="r39Rt()"><span class="r39-rl">평점</span>'
+      +(o.rt?'<span class="r39-rv">0~10 중 하나 · 다시 누르면 지워져요</span>'
+        :(o.score!=null?'<span class="r39s">'+r39Sc(o.score)+'</span><span class="r39-rv"></span><span class="r39-ch">바꾸기 ›</span>':'<span class="r39-rv">안 골랐어요</span><span class="r39-ch">고르기 ›</span>'))+'</button>';
+    if(o.rt){h+='<div class="r39-sc">';for(var i=0;i<=10;i++)h+='<button type="button" class="'+(o.score===i?'on':'')+'" onclick="r39Pick('+i+')">'+i+'</button>';h+='</div>';}
+    h+='<label class="r39-l" for="r39talk">기억할 것 — 대화·그분 이야기</label><textarea class="r39-ta" id="r39talk" maxlength="1000" placeholder="촬영에 도움 되는 것만 짧게 — 예: 좋아하는 것 · 긴장이 풀린 이야기" oninput="r39In()">'+r39E(o.talk)+'</textarea>';
+    h+='<label class="r39-l" for="r39next">다음 촬영 때</label><textarea class="r39-ta" id="r39next" maxlength="500" placeholder="예: 왼쪽 얼굴이 편함 · 웃을 때 눈 감김" oninput="r39In()">'+r39E(o.next)+'</textarea>';
+    var m=msg||(o.restored?'저장 안 된 글을 되살렸어요 — «저장»을 눌러 주세요.':'');
+    h+='<div class="r39-msg'+(err?' err':'')+'" id="r39msg"'+(m?'':' hidden')+'>'+r39E(m)+'</div>';
+    h+='<div class="r39-btns"><button type="button" class="r39-sv" id="r39sv" onclick="r39SaveNow()">저장</button>'+(own?'<button type="button" class="r39-del" onclick="r39Del()">지우기</button>':'')+'</div>';
+  }
+  var item=function(n,dim){return '<div class="r39-h1'+(dim?' dim':'')+'"><small>'+r39E(r26Md(n.date))+(r39Lbl(n)?' '+r39E(r39Lbl(n)):'')+(dim&&n.insta?' · @'+r39E(r26Insta(n.insta)):'')+' · 평점 </small><b>'+(r39Sc(n.score)!=null?r39Sc(n.score):'—')+'</b>'
+    +(n.next?'<div class="r39-hn">'+r39E(n.next)+'</div>':'')+(n.talk?'<div class="r39-ht">'+r39E(n.talk)+'</div>':'')+'</div>';};
+  if(O.same.length){
+    var older=O.same.every(function(n){return String(n.date||'')<=String(e.date||'');});
+    if(o.write){h+='<button type="button" class="r39-hrow'+(o.hist?' on':'')+'" onclick="r39Hist()">이분 '+(older?'지난':'다른')+' 노트 '+O.same.length+'개<span>›</span></button>';if(o.hist)h+=O.same.map(function(n){return item(n,false);}).join('');}
+    else{h+='<div class="r39-hh">다음 촬영 전에 보세요</div>'+O.same.map(function(n){return item(n,false);}).join('');}
+  }
+  if(O.nm.length&&(!o.write||o.hist||!O.same.length)){h+='<div class="r39-dimh">같은 이름 노트 — 같은 분인지 확인</div>'+O.nm.map(function(n){return item(n,true);}).join('');}
+  if(!o.write&&!O.same.length&&!O.nm.length)h+='<p class="r39-msg">아직 이분 노트가 없어요.</p>';
+  p.innerHTML=h;
+}
+function r39Keep(){var o=r39S().o;if(!o)return;var a=document.getElementById('r39talk'),b=document.getElementById('r39next');if(a)o.talk=a.value;if(b)o.next=b.value;}
+function r39In(){var o=r39S().o;if(!o||o.busy)return;r39Keep();o.dirty=true;o.ver++;r39DraftPut(o.id,{score:o.score,talk:o.talk,next:o.next,at:Date.now()});}
+function r39Rt(){var o=r39S().o;if(!o||o.busy)return;r39Keep();o.rt=!o.rt;r39Draw();}
+function r39Pick(n){var o=r39S().o;if(!o||o.busy)return;r39Keep();o.score=o.score===n?null:n;o.rt=false;o.dirty=true;o.ver++;r39DraftPut(o.id,{score:o.score,talk:o.talk,next:o.next,at:Date.now()});r39Draw();}
+function r39Hist(){var o=r39S().o;if(!o)return;r39Keep();o.hist=!o.hist;r39Draw();}
+function r39Hide(){
+  var S=r39S(),ov=document.getElementById('r39ov');if(ov)ov.style.display='none';
+  var pn=document.getElementById('pn');if(pn)pn.style.visibility='';
+  var id=S.o&&S.o.id;S.o=null;
+  try{if(V2.open&&V2.open.k==='d'&&V2.open.id!=null)r39AfterOpenD(V2.open.id);else if(id!=null)r39AfterOpenD(id);}catch(e){}
+}
+// 닫기 — 고친 게 있으면 저장하고 닫는다(실패하면 창은 그대로 · 글도 그대로)
+function r39Close(){var o=r39S().o;if(!o){r39Hide();return;}if(o.busy)return;r39Keep();
+  if(o.dirty&&o.write&&!o.failed){r39SaveNow();return;}
+  if(o.dirty&&o.write){r39DraftPut(o.id,{score:o.score,talk:o.talk,next:o.next,at:Date.now()});try{toast('저장 못 한 글은 이 기기에 남겨 뒀어요 — 다시 열면 되살려요');}catch(x){}}
+  r39Hide();}
+function r39Busy(on){var b=document.getElementById('r39sv');if(b){b.disabled=!!on;b.textContent=on?'저장 중…':'저장';}
+  var p=document.getElementById('r39pn');if(p){p.querySelectorAll('textarea').forEach(function(x){x.readOnly=!!on;});p.querySelectorAll('.r39-rt,.r39-sc button,.r39-del').forEach(function(x){x.disabled=!!on;});}}
+async function r39SaveNow(){
+  var S=r39S(),o=S.o;if(!o||o.busy)return;r39Keep();
+  var e=evById(o.id);if(!e){r39Hide();return;}
+  var own=r39Of(o.id),talk=String(o.talk||'').trim().slice(0,1000),next=String(o.next||'').trim().slice(0,500),sc=o.score;
+  if(!talk&&!next&&sc==null){
+    if(!own){r39DraftPut(o.id,null);o.dirty=false;r39Hide();return;}
+    if(!confirm('글과 평점이 모두 비었어요 — 이 노트를 지울까요?'))return;
+    return r39Del(true);
+  }
+  var ent={ev:e.id,date:String(e.date||''),label:String(e.label||''),name:String(e.client||'').trim().slice(0,60),insta:String(e.insta||'').slice(0,80),phone:String(e.phone||'').slice(0,40),
+    score:r39Sc(sc),talk:talk,next:next,at:new Date().toISOString()};
+  var v0=o.ver;r39DraftPut(o.id,{score:o.score,talk:o.talk,next:o.next,at:Date.now()});
+  o.busy=true;r39Busy(true);
+  try{
+    var r=await r39Save({op:'put',ent:ent,base:o.base});
+    o.busy=false;
+    var mine=S.o===o,same=!!(S.o&&S.o.id===o.id&&S.o!==o);
+    if(o.ver===v0&&!same)r39DraftPut(o.id,null);
+    if(mine){
+      if(o.ver!==v0){o.base=ent.at;r39Busy(false);r39Draw('저장했어요 — 그 사이 고친 글은 «저장»을 한 번 더 눌러 주세요.');return;}
+      o.dirty=false;r39Hide();
+    }else{try{if(!S.o&&V2.open&&V2.open.k==='d'&&V2.open.id!=null)r39AfterOpenD(V2.open.id);}catch(x){}}
+    try{toast(r&&r.merged?'📒 다른 기기에서 쓴 글과 합쳐 저장했어요':'📒 노트 저장됨');}catch(x){}
+  }catch(x){
+    o.busy=false;
+    if(S.o===o){o.failed=true;r39Draw(String((x&&x.code)||'')==='bad-doc'?'노트 저장 칸을 읽지 못했어요 — 저장을 멈췄어요(기존 노트를 지키려고). 쓴 글은 이 기기에 남아 있어요.':'저장 못 했어요 — 인터넷을 확인하고 «저장»을 다시 눌러 주세요. 쓴 글은 이 기기에 남아 있어요.',true);}
+  }
+}
+async function r39Del(ok){
+  var S=r39S(),o=S.o;if(!o||o.busy)return;
+  if(!ok&&!confirm('이 노트를 지울까요?'))return;
+  o.busy=true;r39Busy(true);
+  try{await r39Save({op:'del',ev:o.id,base:o.base});o.busy=false;if(!(S.o&&S.o.id===o.id&&S.o!==o))r39DraftPut(o.id,null);if(S.o===o){o.dirty=false;r39Hide();}try{toast('노트를 지웠어요');}catch(x){}}
+  catch(x){o.busy=false;if(S.o===o){o.failed=true;r39Draw(String((x&&x.code)||'')==='changed'?'다른 기기에서 이 노트가 바뀌었어요 — 닫았다가 다시 열어 확인해 주세요.':'지우지 못했어요 — 인터넷을 확인하고 다시 눌러 주세요.',true);}}
+}
+// ── 저장: 트랜잭션으로 그 노트만 ──
+function r39Join(a,b){a=String(a||'');b=String(b||'');if(!a||a===b)return b;if(!b||b.indexOf(a)>=0)return b||a;if(a.indexOf(b)>=0)return a;return a+'\n'+b;}
+// 노트 창을 연 뒤(base) 다른 기기가 같은 노트를 바꿨으면 덮지 않고 합친다(그쪽 글 먼저 · 평점은 이쪽 · 이쪽이 비웠으면 그쪽)
+function r39Apply(L,op){
+  L=(L||[]).filter(function(x){return x&&x.ev!=null;});var merged=false;
+  if(op.op==='put'){var i=-1;L.forEach(function(x,k){if(x.ev===op.ent.ev)i=k;});
+    if(i>=0){var c=L[i];if(String(c.at||'')!==String(op.base||'')){var m=Object.assign({},op.ent);m.talk=r39Join(c.talk,op.ent.talk).slice(0,2000);m.next=r39Join(c.next,op.ent.next).slice(0,1000);if(m.score==null)m.score=r39Sc(c.score);L[i]=m;merged=true;}else L[i]=op.ent;}
+    else L.push(op.ent);}
+  else if(op.op==='del'){var c2=L.filter(function(x){return x.ev===op.ev;})[0];if(c2&&String(c2.at||'')!==String(op.base||''))throw v2Err('changed','다른 기기에서 바뀐 노트');L=L.filter(function(x){return x.ev!==op.ev;});}
+  return{L:L,merged:merged};
+}
+async function r39Save(op){
+  var S=r39S(),M=window.MJCAL;if(!M||!M.user||!(M.ptx||M.tx))throw v2Err('unauthenticated','로그인이 필요해요');
+  if(!r39On())throw v2Err('permission-denied','명진만');
+  var by=String((M.user&&M.user.email)||'').toLowerCase(),txf=M.ptx||M.tx,out=null;
+  for(var at=0;;at++){
+    try{
+      out=await txf(async function(t){
+        var sn=await t.get(S.doc),cur={list:[]};
+        if(sn.exists){   // 있는 문서는 모양이 맞을 때만 고친다(이상하면 빈 목록으로 덮지 않고 멈춤)
+          if(!sn.data||typeof sn.data.blob!=='string')throw v2Err('bad-doc','노트를 읽지 못함');
+          try{cur=JSON.parse(sn.data.blob);}catch(x){throw v2Err('bad-doc','노트를 읽지 못함');}
+          if(!cur||!Array.isArray(cur.list))throw v2Err('bad-doc','노트를 읽지 못함');
+        }
+        var A=r39Apply(cur.list,op),L=A.L,blob=JSON.stringify({list:L}),rev=(sn.exists&&sn.data&&Number.isInteger(sn.data.rev)?sn.data.rev:0)+1;
+        if(blob.length>900000)throw v2Err('too-big','노트 칸이 거의 찼어요');
+        t.set(S.doc,{blob:blob,v:1,rev:rev,savedAt:new Date().toISOString(),by:by,at:t.ts()});
+        return{list:L,rev:rev,merged:A.merged};
+      });
+      break;
+    }catch(x){var c=String((x&&x.code)||'');if(at>=4||/permission|unauthenticated|invalid-argument|bad-doc|deadline|too-big|changed/.test(c))throw x;await new Promise(function(r){setTimeout(r,150+at*250);});}
+  }
+  S.savedAt=Date.now();
+  if(out.rev>=S.rev){S.list=out.list;S.rev=out.rev;try{localStorage.setItem(S.ck,JSON.stringify({list:out.list,rev:out.rev}));}catch(x){}}
+  return out;
+}
+// ── 받기: 실시간(다른 기기에서 쓴 노트도) · 명진 로그인에서만 ──
+function r39Listen(){
+  var S=r39S(),M=window.MJCAL;if(!M||!M.user||typeof M.listen!=='function'||S.lsn||!r39On())return;
+  try{S.lsn=M.listen(S.doc,r39OnSnap,function(){S.lsn=null;});}catch(e){S.lsn=null;}
+}
+function r39OnSnap(s){
+  var S=r39S();if(!s||s.fromCache)return;
+  var list=[],rev=0;
+  if(s.exists&&s.data&&typeof s.data.blob==='string'){try{var o=JSON.parse(s.data.blob);if(o&&Array.isArray(o.list))list=o.list;else return;}catch(e){return;}rev=Number.isInteger(s.data.rev)?s.data.rev:0;}
+  if(rev<S.rev&&Date.now()-S.savedAt<60000)return;   // 방금 저장한 것보다 옛 판(늦게 도착)
+  var before=JSON.stringify(S.list);S.list=list;S.rev=rev;
+  try{localStorage.setItem(S.ck,JSON.stringify({list:list,rev:rev}));}catch(e){}
+  if(JSON.stringify(list)===before)return;
+  try{if(S.o){if(!S.o.dirty&&!S.o.busy){var k=S.o;var own=r39Of(k.id);k.score=own?r39Sc(own.score):null;k.talk=own?String(own.talk||''):'';k.next=own?String(own.next||''):'';k.base=own?String(own.at||''):'';r39Draw();}}
+    else if(V2.open&&V2.open.k==='d'&&V2.open.id!=null)r39AfterOpenD(V2.open.id);}catch(e){}
+}
+(function(){
+  var wrap=function(name,after){var f=window[name];if(typeof f!=='function')return;window[name]=function(){var r=f.apply(this,arguments);try{after.apply(this,arguments);}catch(e){}return r;};};
+  wrap('openD',function(id){r39AfterOpenD(id);});
+  wrap('r26ListenBlack',function(){r39Listen();});   // 블랙 목록을 받기 시작할 때(로그인 뒤) 노트도
+  wrap('closeP',function(){var o=r39S().o;if(o){r39Keep();if(o.dirty&&o.write&&!o.busy)r39DraftPut(o.id,{score:o.score,talk:o.talk,next:o.next,at:Date.now()});var ov=document.getElementById('r39ov');if(ov)ov.style.display='none';var pn=document.getElementById('pn');if(pn)pn.style.visibility='';r39S().o=null;}});
+})();
+</script>
 
 
 <script id="mc-ui">
