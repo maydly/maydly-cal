@@ -2322,6 +2322,9 @@ const ALERT_LEAD=3;   // 전달 기한 며칠 전부터 알릴지
 const OUTFIT_LEAD=3;  // 의상확인 — 촬영 며칠 전부터 알릴지 (260904 명진: 2→3. 의상 사진은 촬영 5일 전까지 받는 기준)
 const BASIC_DUE={m:1};                                              // 기본 보정본 = 촬영일 + 1달
 const BUY_DUE={buy_select:{w:2},buy_raw:{w:2},buy_color:{m:1}};     // 구매분 전달 기한
+// (261229 운영-043) 새 기한 — DUE2_FROM 부터 찍은 촬영은 기본 보정본(10장) 2주 · 2번 색보정 1주. 그 전에 찍은 촬영은 위 기한 그대로.
+// 허브 홈 hub/home/data-adapter.js 에도 같은 규칙이 한 벌 있다 — 고칠 땐 두 곳을 함께.
+const DUE2_FROM='2026-12-30',BASIC_DUE2={w:2},BUY_DUE2={buy_select:{w:1}};
 const DLV_TITLE={basic:'기본 보정본',buy_select:'2번 색보정',buy_raw:'전체 원본',buy_color:'전체 색보정'};
 
 function addDue(ds,due){
@@ -2341,8 +2344,9 @@ function dueText(n){return n<0?`${-n}일 지남`:n===0?'오늘까지':`${n}일 �
 function isDelivTarget(e){
   return !!e&&!isExt(e)&&stActive(e.status)&&DELIV_LABELS.includes(e.label)&&e.date>=DELIV_SINCE;
 }
-function basicDue(e){return addDue(e.date,BASIC_DUE);}
-function buyDue(e){return BUY_DUE[e.status]?addDue(e.date,BUY_DUE[e.status]):null;}
+function dueNew(e){return String(e.date||'')>=DUE2_FROM;}
+function basicDue(e){return addDue(e.date,dueNew(e)?BASIC_DUE2:BASIC_DUE);}
+function buyDue(e){const r=(dueNew(e)&&BUY_DUE2[e.status])||BUY_DUE[e.status];return r?addDue(e.date,r):null;}
 // ── 수빈 «보낼 날» = 고객 기한 7일 전 (261103 명진) ──
 // 「앞으로는 전달기한 7일전까지는 보내달라고 요청했어」 → 명진 선택 «수빈 보정본 7일 앞당김»: 수빈이 보내는 기본 보정본·구매분은
 // 고객 기한(BASIC_DUE·BUY_DUE)보다 7일 앞선 날이 «보낼 날». 알림·확인 필요·지남(빨강)은 보낼 날 기준, 고객에게 약속한 기한은 그대로 옆에.
@@ -2353,9 +2357,13 @@ function buyDue(e){return BUY_DUE[e.status]?addDue(e.date,BUY_DUE[e.status]):nul
 const SEND_EARLY_DAYS=7, SEND_EARLY_FROM='2026-11-03';
 function dsShift(ds,n){const d=parseDS(ds);d.setDate(d.getDate()+n);return fd(d);}
 const SEND_EARLY_CAP=dsShift(SEND_EARLY_FROM,SEND_EARLY_DAYS-1);   // 2026-11-09
-function sendDayOf(due){
+// (261229 운영-043) 2번 색보정 새 기한은 1주라 7일 앞당기면 촬영 당일이 된다 → 새 기한 2번만 3일 전
+const SEND_EARLY_SEL=3;
+function earlyDaysOf(e,kind){return kind==='buy'&&e.status==='buy_select'&&dueNew(e)?SEND_EARLY_SEL:SEND_EARLY_DAYS;}
+function dueFromTxt(){return Number(DUE2_FROM.slice(5,7))+'/'+Number(DUE2_FROM.slice(8));}
+function sendDayOf(due,n){
   if(!due)return due;
-  const a=dsShift(due,-SEND_EARLY_DAYS),b=due<SEND_EARLY_CAP?due:SEND_EARLY_CAP;
+  const a=dsShift(due,-(n||SEND_EARLY_DAYS)),b=due<SEND_EARLY_CAP?due:SEND_EARLY_CAP;
   return a>b?a:b;
 }
 // 줄 세우기(검토·코덱스 반영) — ① 고객 기한(긴급은 약속 기한, 상담 고객은 원래 기한)까지 이미 지난 건: 많이 지난 순
@@ -2379,12 +2387,11 @@ let _firstCapKey='';     // «먼저 볼 것»을 그린 화면 기준(넓은 �
 // ── 고객 10장 셀렉 기다림 (261027 명진) ──
 // 원본 등을 구매한 고객은 받은 사진에서 10장을 골라 보내 주고, 우리는 그 10장으로 세밀 보정본(기본 보정본)을 보낸다.
 // 고른 목록이 오기 전에는 보낼 수 없으므로 '기한 지남'으로 재촉하지 않고 알림 탭 아래에 따로 모은다.
-// 셀렉 받은 뒤 보정 기한은 아직 정하지 않았다(명진 261027 「그게 정해지지 않았어」) → 받은 날부터 며칠째인지만 보여 준다.
-// 기한이 정해지면 PICK_DUE 에만 넣으면 된다(예: 2주 = {w:2}) — 그때부터 셀렉 받은 날 기준 기한으로 재촉한다.
-const PICK_DUE=null;
+// (261229 운영-043) DUE2_FROM 부터 받은 셀렉은 받은 날 + 2주가 고객 기한(보낼 날 7일 전). 그 전에 받은 셀렉은 예전처럼 기한 없이 며칠째인지만.
+const PICK_DUE={w:2};
 function pickOn(e){return !!(e&&e.pickWait);}
 function pickDays(ds){return Math.max(0,dDiff(ds,TSTR))+1;}   // 시작한 날 = 1일째
-function basicDueOf(e){return pickOn(e)?(e.pickGot&&PICK_DUE?addDue(e.pickGot,PICK_DUE):null):basicDue(e);}   // null = 기한 없음(셀렉 기다림·기한 미정)
+function basicDueOf(e){return pickOn(e)?(e.pickGot&&String(e.pickGot)>=DUE2_FROM?addDue(e.pickGot,PICK_DUE):null):basicDue(e);}   // null = 기한 없음(셀렉 기다림·기한 미정)
 function pickList(){   // 셀렉 기다리는 중 · 셀렉 받고 보정 중(기한 미정) — 재촉하지 않는 확인용
   return maydlyEvents.filter(e=>!isExt(e)&&stActive(e.status)&&pickOn(e)&&!e.dlvBasic&&!e.planBasic&&!basicDueOf(e))
     .sort((a,b)=>String(a.pickGot||a.pickWait).localeCompare(String(b.pickGot||b.pickWait)));
@@ -2435,14 +2442,14 @@ function buildAlerts(){
         if(myRole()==='mj'){const left=dDiff(today,e.planBasic);out.push({kind:'basic',e,due:e.planBasic,left,urgent:left<=ALERT_LEAD,plan:true,orig:basicDueOf(e)});}
       }else{
         const due=basicDueOf(e);   // 고객 10장 셀렉 기다림이면 기한 없음 → 아래 pickList 로 따로
-        if(due){const sd=pickOn(e)?due:sendDayOf(due),left=dDiff(today,sd);out.push({kind:'basic',e,due:sd,left,urgent:left<=ALERT_LEAD,cust:due,early:sd!==due});}   // (261103) due = 보낼 날, cust = 고객 기한
+        if(due){const sd=sendDayOf(due,earlyDaysOf(e,'basic')),left=dDiff(today,sd);out.push({kind:'basic',e,due:sd,left,urgent:left<=ALERT_LEAD,cust:due,early:sd!==due});}   // (261103) due = 보낼 날, cust = 고객 기한
       }
     }
     const bd=buyDue(e);
     if(bd&&!e.dlvBuy&&e.planBuy){   // 상담 고객 «보낼 계획»: 명진에게만, 계획일 기준
       if(myRole()==='mj'){const left=dDiff(today,e.planBuy);out.push({kind:'buy',e,due:e.planBuy,left,urgent:left<=ALERT_LEAD,plan:true,orig:bd});}
     }else if(bd&&!e.dlvBuy){
-      const sd=sendDayOf(bd),left=dDiff(today,sd);   // (261103) due = 보낼 날(고객 기한 7일 전), cust = 고객 기한
+      const sd=sendDayOf(bd,earlyDaysOf(e,'buy')),left=dDiff(today,sd);   // (261103) due = 보낼 날(고객 기한 7일 전 · 새 2번 색보정 3일 전), cust = 고객 기한
       out.push({kind:'buy',e,due:sd,left,urgent:left<=ALERT_LEAD,cust:bd,early:sd!==bd});
     }
   });
@@ -2981,7 +2988,7 @@ function showSubinTodo(){
    `<div style="text-align:center;padding:2px 0 14px">
       <div style="font-size:30px">⏰</div>
       <div style="font-size:15px;font-weight:800;color:var(--tx);margin-top:6px">아직 처리 안 된 일이 있어요</div>
-      <div style="font-size:12px;color:var(--mu);margin-top:4px">${ROLE_WHAT[t.role]} — 캘린더보다 이걸 먼저 해주세요${t.role==='sb'?`<br>보정본·구매분은 고객 기한 ${SEND_EARLY_DAYS}일 전이 «보낼 날»이에요`:''}</div>
+      <div style="font-size:12px;color:var(--mu);margin-top:4px">${ROLE_WHAT[t.role]} — 캘린더보다 이걸 먼저 해주세요${t.role==='sb'?`<br>«보낼 날»은 고객 기한 ${SEND_EARLY_DAYS}일 전이에요(${dueFromTxt()} 촬영부터 2번 색보정은 ${SEND_EARLY_SEL}일 전)`:''}</div>
     </div>
     <div style="display:flex;gap:8px;margin-bottom:12px">
       <div style="flex:1;text-align:center;background:#fdf4f4;border:1px solid #e0a3a3;border-radius:10px;padding:10px">
@@ -2999,7 +3006,10 @@ function showSubinTodo(){
     </div>`;
   openP();
 }
-function subinForceCal(){_subinBypass=true;navTab('cal');_subinBypass=false;}
+// (261229 운영-043) 수빈은 캘린더에 들어올 때마다 다음 달 화면부터 — 주·일 보기로 두고 나갔어도 한 달 전체로. 이번 달은 ‹ 나 «오늘»로 그대로 볼 수 있다.
+// 검색·빈 날처럼 날짜를 골라 들어올 때는 고른 날로 간다.
+function sbNextMonth(){if(!isSubinUser())return;const p=todayStr().split('-').map(Number);curDate=new Date(p[0],p[1],1);calView='month';}
+function subinForceCal(){if(curPage!=='cal')sbNextMonth();_subinBypass=true;navTab('cal');_subinBypass=false;}
 // 탭 강조까지 같이 옮기는 이동 (버튼 요소 없이 코드에서 탭을 바꿀 때 쓴다)
 function navTab(pg){
   curPage=pg;
@@ -6359,16 +6369,16 @@ var _mjEntered=false;
 window.onMjAuth=function(u){
   if(!_mjEntered) return;              // 랜딩(PIN) 단계에선 대기
   // 구글 계정으로 수빈임이 확인되면(PIN에서 명진으로 눌렀더라도) «먼저 볼 것»을 띄운다 (261103 — 예전엔 확인 필요)
-  if(u&&!_subinEntry&&isSubinUser()){_subinEntry=true;navTab('first');}
-  else if(u&&curPage==='first'&&!isSubinUser())navTab('cal');   // PIN 은 수빈인데 명진 계정이면 캘린더로
+  if(u&&!_subinEntry&&isSubinUser()){_subinEntry=true;sbNextMonth();navTab('first');}
+  else if(u&&curPage==='first'&&!isSubinUser()){curDate=new Date(TODAY);navTab('cal');}   // PIN 은 수빈인데 명진 계정이면 캘린더로
   v2Auth(u);   // (261106 운영-003 20 저장엔진 v2) 실시간 받기·올리기 · 로그인이 잠깐 풀려도 3초 기다리고 쓰던 창은 그대로
 };
 function enter(){
   document.getElementById('landing').style.display='none';
   document.getElementById('app').style.display='flex';
   // (261103) 수빈은 들어올 때마다 «먼저 볼 것»(① 확인 필요 ② 빈 자리)부터 — 예전엔 밀린 일이 있을 때만 알림 탭
-  if(isSubinUser()){curPage='first';_subinEntry=true;}
-  else if(curPage==='first')curPage='cal';   // «← 홈» 뒤 명진으로 다시 들어오면 «먼저 볼 것»에 머물지 않게
+  if(isSubinUser()){curPage='first';_subinEntry=true;sbNextMonth();}
+  else if(curPage==='first'){curPage='cal';curDate=new Date(TODAY);}   // «← 홈» 뒤 명진으로 다시 들어오면 «먼저 볼 것»에 머물지 않게
   buildNav();showPage(curPage);v2DayBack();   // (261107 운영-003 20 저장엔진 v2) 날짜가 바뀌어 스스로 새로 열었으면 보던 화면으로
   _mjEntered=true;
   if(window.MJCAL&&window.MJCAL.ready) onMjAuth(window.MJCAL.user);   // 로그인 상태 반영
@@ -6485,6 +6495,7 @@ function switchPage(pg,el){
       showSubinTodo();return;
     }
   }
+  if(pg==='cal'&&curPage!=='cal')sbNextMonth();
   curPage=pg;
   document.querySelectorAll('.tn-tab').forEach(t=>t.classList.remove('on'));
   if(el)el.classList.add('on');
@@ -7009,7 +7020,7 @@ function renderDash(){
         const n=D.weekEvs.length,d=n-WEEK_TARGET;
         const tag=d===0?'<span class="dtag up">목표 '+WEEK_TARGET+'명 맞음</span>'
           :'<span class="dtag '+(d<0?'dn':'up')+'">목표 '+WEEK_TARGET+'명 · '+(d<0?(-d)+'명 부족 — 사유 확인':'+'+d+'명')+'</span>';
-        return '<div class="kpi clickable'+(d<0?' lv-d3':'')+'" onclick="navTab(\'cal\');setTimeout(function(){var b=document.querySelectorAll(\'.vb\')[1];if(b)setV(\'week\',b);},80)">'
+        return '<div class="kpi clickable'+(d<0?' lv-d3':'')+'" onclick="if(isSubinUser())curDate=new Date(TODAY);navTab(\'cal\');setTimeout(function(){var b=document.querySelectorAll(\'.vb\')[1];if(b)setV(\'week\',b);},80)">'
           +'<div class="t"><span class="lb">이번 주 촬영</span><span class="ic"><svg class="mi" aria-hidden="true"><use href="#i-calendar"/></svg></span></div>'
           +'<div class="v'+(d<0?' v-dn':'')+'">'+n+'<u class="goal">/'+WEEK_TARGET+'</u></div>'+tag+'</div>';
       })()
@@ -8717,10 +8728,11 @@ function dlvRow(e,key,title,due){
   if(done)return`<div style="display:flex;align-items:center;gap:8px;padding:7px 0">
     <span style="font-size:11px;color:var(--tx);flex:1">✅ ${title} <span style="color:var(--mu)">— ${done} 보냄${pk&&e.pickGot?' · 고객이 고른 10장 '+e.pickGot+' 받음':''}</span></span>
     <button onclick="undoDeliv(${e.id},'${key}',1)" style="padding:4px 9px;border:1px solid var(--bd);border-radius:7px;background:var(--sf2);color:var(--mu);font-size:10px;cursor:pointer">되돌리기</button></div>`;
-  const sd=pk?due:sendDayOf(due),left=dDiff(TSTR,sd),over=left<0;   // (261103) 보낼 날 = 고객 기한 7일 전
+  const sd=sendDayOf(due,earlyDaysOf(e,key)),left=dDiff(TSTR,sd),over=left<0;   // (261103) 보낼 날 = 고객 기한 7일 전(새 2번 색보정 3일 전)
   return`<div style="display:flex;align-items:center;gap:8px;padding:7px 0">
     <span style="font-size:11px;color:var(--tx);flex:1">${title} <span style="color:${over?'#c0392b':'var(--mu)'}">— ${sd!==due?'보낼 날 '+sd+' ('+dueText(left)+') · 고객 기한 '+due+(over?' ('+dueText(dDiff(TSTR,due))+')':''):due+'까지 ('+dueText(left)+')'}${pk?' · 고객이 고른 10장 '+e.pickGot+' 받음':''}</span></span>
-    <button onclick="markDeliv(${e.id},'${key}',1)" style="padding:4px 10px;border:none;border-radius:7px;background:var(--R);color:#fff;font-size:10px;font-weight:700;cursor:pointer">보냈음 ✓</button></div>`
+    <button onclick="markDeliv(${e.id},'${key}',1)" style="padding:4px 10px;border:none;border-radius:7px;background:var(--R);color:#fff;font-size:10px;font-weight:700;cursor:pointer">보냈음 ✓</button>${pk?`
+    <button onclick="setPick(${e.id},'ungot',1)" style="${sBtn}">받음 취소</button>`:''}</div>`
     +(key==='basic'&&!pk?`<div style="margin:-3px 0 4px"><button onclick="setPick(${e.id},'wait',1)" style="padding:3px 0;border:none;background:none;color:var(--mu);font-size:10px;cursor:pointer;text-decoration:underline;text-underline-offset:2px">📮 고객이 10장 골라 보내 줘야 하는 경우 — 셀렉 기다림으로 표시</button></div>`:'');
 }
 // 고객 10장 셀렉: wait 기다림 시작 · got 셀렉 받음(오늘) · ungot 받음 취소 · off 기다림 해제
@@ -8950,7 +8962,7 @@ function timeFormBlock(sd,st,ed,et,durSel){
 
 let seLabel=null;
 function openAdd(ds){
-  ds=ds||fd(curDate);seAllDay=false;
+  ds=ds||(curPage!=='cal'&&isSubinUser()?todayStr():fd(curDate));seAllDay=false;
   const lastLabel=localStorage.getItem('maydly_lastlabel')||null;  // 이전 라벨 자동선택
   seLabel=lastLabel;
   document.getElementById('pnh').innerHTML=`일정 추가<button class="px" onclick="closeP()">×</button>`;
@@ -9233,7 +9245,7 @@ function v2RenderFirstNow(fromData){
   const row=a=>{
     const e=a.e,L=LABELS[e.label]||{name:'기타',color:'#9a9a9a'},over=a.left<0;
     const key=a.kind==='rush'?'rush':a.kind==='basic'?'basic':'buy';
-    const adj=a.early&&dDiff(a.due,a.cust)<SEND_EARLY_DAYS;   // 규칙 첫 주라 7일보다 덜 앞당긴 건
+    const adj=a.early&&dDiff(a.due,a.cust)<earlyDaysOf(e,a.kind);   // 규칙 첫 주라 7일보다 덜 앞당긴 건
     const when=a.early
       ?`보낼 날 ${md(a.due)}${adj?' <i class="fl-adj">첫 주 조정</i>':''} · <b>${dueText(a.left)}</b> · <span class="nw">고객 기한 ${md(a.cust)}${over?' ('+dueText(dDiff(TSTR,a.cust))+')':''}</span>`
       :`${a.kind==='rush'?'약속 기한':'기한'} ${md(a.due)} · <b>${dueText(a.left)}</b>`;
@@ -9274,7 +9286,7 @@ function v2RenderFirstNow(fromData){
     <div class="dhd"><div><h1>먼저 볼 것</h1><div class="ddate">${TODAY.getMonth()+1}월 ${TODAY.getDate()}일 ${W[TODAY.getDay()]}요일 · 캘린더 전에 두 가지 먼저</div></div>${head}</div>
     <div class="fl-grid">
       <div class="dcard fl-card fl-todo"><div class="dch"><h2>① 확인 필요</h2><span class="dpill">${unk?'모름':items.length+'건'}</span></div>
-        <div class="fl-sub">${t.role==='sb'&&!unk?`<b>보낼 날 지남 ${t.late.length}</b> · 일주일 안 ${t.soon.length} — 보정본·구매분은 고객 기한 ${SEND_EARLY_DAYS}일 전이 «보낼 날»`:esc(ROLE_WHAT[t.role]||'')}</div>
+        <div class="fl-sub">${t.role==='sb'&&!unk?`<b>보낼 날 지남 ${t.late.length}</b> · 일주일 안 ${t.soon.length} — «보낼 날»은 고객 기한 ${SEND_EARLY_DAYS}일 전(${dueFromTxt()} 촬영부터 2번 색보정은 ${SEND_EARLY_SEL}일 전)`:esc(ROLE_WHAT[t.role]||'')}</div>
         ${!_cloudReady&&_cloudFailed?'<div class="fl-lock">최신 기록을 못 받아 «보냈음 ✓»을 잠갔어요 <button class="fl-retry" onclick="syncFromGithub()">다시 불러오기</button></div>':''}
         ${items.length?shown.map(row).join('')+(items.length>shown.length?`<button class="fl-more" onclick="navTab('alert')">외 ${items.length-shown.length}건 더 — 알림에서 보기 →</button>`:'')
           :unk?'<div class="dempty">'+v2UnkTxt()+'</div>':'<div class="dempty">지금 확인할 일이 없어요 🍀</div>'}
@@ -9301,7 +9313,7 @@ function v2RenderFirstNow(fromData){
     }
   }
 }
-function firstGoCal(){navTab('cal');}   // navTab 은 «잠깐만요» 재촉을 거치지 않는다 — 방금 ①②를 다 봤으므로
+function firstGoCal(){sbNextMonth();navTab('cal');}   // navTab 은 «잠깐만요» 재촉을 거치지 않는다 — 방금 ①②를 다 봤으므로
 function firstGoDay(ds){   // 빈 날을 누르면 그날 캘린더로(검색과 같은 이동·반짝임) — 일정 없는 날에 «일정 추가» 창이 뜨지 않게
   if(window.mcGoDate){mcGoDate(ds,null);return;}
   curDate=parseDS(ds);calView='month';navTab('cal');
@@ -9343,6 +9355,7 @@ function v2RenderAlertsNow(){
       body=a.early   // (261103) 보낼 날(고객 기한 7일 전) 기준 · 보낼 날이 지났으면 고객 기한까지 남은 날도
         ?`촬영 ${e.date} · 보낼 날 ${a.due} — <b style="color:${tone}">${dueText(a.left)}</b> · 고객 기한 ${a.cust}${over?` (${dueText(dDiff(TSTR,a.cust))})`:''}`
         :`촬영 ${e.date} · 기한 ${a.due} — <b style="color:${tone}">${dueText(a.left)}</b>`;
+      if(a.kind==='basic'&&pickOn(e))body+=` · 고객이 고른 10장 ${e.pickGot} 받음`;   // (261229) 셀렉 받은 날부터 센 기한
       act=`<button class="btn-ok" onclick="markDeliv(${e.id},'${key}')">보냈음 ✓</button>`;
       if(a.urgent)chip=planChip(e,key,null);   // 명진만 — 지금 챙겨야 할 일(지난 건·보낼 날 3일 안)에 «📅 내 계획 날짜»
     }
@@ -9400,10 +9413,10 @@ function v2RenderAlertsNow(){
       }
       <div style="font-size:10px;color:var(--mu);text-align:center;margin-top:16px;line-height:1.6">
         전달할 건은 촬영 직후부터 '전달 대기'에 계속 떠 있고, 보낼 날 ${ALERT_LEAD}일 전부터 '지금 챙겨야 할 일'로 올라옵니다.<br>
-        📦 기본 보정본·구매분은 고객 기한 ${SEND_EARLY_DAYS}일 전이 «보낼 날»입니다 — 규칙 첫 주만: 고객 기한 11/9까지는 그대로, 11/10~11/16은 11/9(«첫 주 조정»), 11/17부터 7일 전 · 고객 기한은 그대로.<br>
-        기본 보정본 1달 · 2번 색보정 2주 · 전체 원본 2주 · 전체 색보정 1달 · 🚨 긴급은 직접 기록한 날짜 기준<br>
+        📦 기본 보정본·구매분은 고객 기한 ${SEND_EARLY_DAYS}일 전이 «보낼 날»입니다 — 규칙 첫 주만: 고객 기한 11/9까지는 그대로, 11/10~11/16은 11/9(«첫 주 조정»), 11/17부터 7일 전 · ${dueFromTxt()} 촬영부터 2번 색보정만 ${SEND_EARLY_SEL}일 전.<br>
+        고객 기한: 기본 보정본(10장) 2주 · 2번 색보정 1주 (${dueFromTxt()} 촬영부터 — 그 전 촬영은 1달 · 2주) · 전체 원본 2주 · 전체 색보정 1달 · 🚨 긴급은 직접 기록한 날짜 기준<br>
         '보냈음 ✓'을 눌러야 목록에서 사라집니다 · ${DELIV_SINCE} 이전 촬영은 전달 완료로 봅니다.<br>
-        📮 고객이 10장을 골라 보내 줘야 하는 건은 재촉하지 않고 맨 아래에 따로 모읍니다(일정 상세 → 전달 체크에서 표시).${myRole()==='mj'?`<br>
+        📮 고객이 10장을 골라 보내 줘야 하는 건은 재촉하지 않고 맨 아래에 따로 모읍니다(일정 상세 → 전달 체크에서 표시) · ${dueFromTxt()}부터 받은 셀렉은 받은 날부터 2주가 고객 기한입니다.${myRole()==='mj'?`<br>
         📅 따로 상담한 고객은 «내 계획 날짜»를 적으면 그 날짜 기준으로 알립니다(3일 전부터 «지금 챙겨야 할 일», 지나면 «보낼 날 지남») · 수빈 목록·재촉엔 안 나옵니다(명진만 보임).`:''}
       </div>
     </div>`;
