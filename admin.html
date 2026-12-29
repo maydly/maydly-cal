@@ -1533,6 +1533,41 @@ html.embed-cal .topnav{height:46px}
 .m-ln{visibility:hidden;pointer-events:none;margin:0!important}
 @media(max-width:560px){.m-lns{gap:2px}}
 </style>
+<style id="req42-css">
+/* (261229 등록 창 접기) 늘 쓰는 칸(이름·날짜·시간·라벨)만 보이고 나머지는 한 줄로 접힘 — 접힌 줄에 지금 값이 보인다 */
+.fo-nm{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;min-height:30px}
+.fg .fo-nm label{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xt-fold{width:auto;flex:0 0 auto;border:1px solid #cfe3d4;border-radius:9px;padding:0 10px;min-height:32px;gap:5px;font-size:12.5px;font-weight:700;color:#2f6f4a;background:#f7fbf8;white-space:nowrap}
+.xt-fold.has{background:#e9f6ec;border-color:#9fcbab}
+#xtBox{margin-top:8px}
+.fo-dt{display:flex;gap:6px}
+.fo-dt>div{min-width:0}
+.fo-dt>.fo-d{flex:1 1 auto}
+.fo-dt>.fo-s{flex:0 0 88px}
+.fo-dt>.fo-l{flex:0 0 94px}
+/* 고르기 칸: 브라우저마다 높이가 달라(아이폰 엔진은 낮게 그림) 모양을 직접 정해 날짜 칸과 줄을 맞춘다 */
+.fo-dt select,.fo-b select{-webkit-appearance:none;appearance:none;height:44px;padding:0 24px 0 12px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23687568' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important}
+.fo-dt input[type=date],.fo-b input[type=date]{-webkit-appearance:none;appearance:none;height:44px}
+.fo-list{border:1px solid var(--hz-line);border-radius:12px;overflow:hidden;margin-bottom:14px;background:#fff}
+.fo-list>.fg{margin:0;box-shadow:0 -1px 0 var(--hz-line)}
+.fo-time{margin-top:-6px}
+.fo-h{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 12px;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer;color:var(--hz-sub)}
+.fo-h:hover{background:var(--hz-soft)}
+.fo-h:focus-visible,.xt-fold:focus-visible{outline:2px solid var(--hz-g);outline-offset:-2px}
+.fo-t{flex:0 0 auto;font-size:12.5px;font-weight:700}
+.fo-v{flex:1 1 auto;min-width:0;text-align:right;font-size:12.5px;font-weight:500;color:var(--hz-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fo.has>.fo-h .fo-v{color:var(--hz-ink);font-weight:700}
+.fo.warn>.fo-h .fo-v{color:var(--hz-amb);font-weight:700}
+[data-fo="insta"]>.fo-h[aria-expanded="true"] .fo-v,[data-fo="note"]>.fo-h[aria-expanded="true"] .fo-v,[data-fo="ask"]>.fo-h[aria-expanded="true"] .fo-v{visibility:hidden}
+.fo-c{flex:0 0 auto;width:8px;height:8px;margin:-4px 3px 0 1px;border:solid var(--hz-mute);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+[aria-expanded="true"]>.fo-c{transform:rotate(-135deg);margin-top:4px}
+.fo-b{padding:2px 12px 12px}
+.fo-b>.fg:last-child{margin-bottom:0}
+.fo-b #noshBox{margin:12px 0 0}
+.fo-list>#restNote{padding:11px 12px}
+@media (max-width:374px){.fo-dt{flex-wrap:wrap;row-gap:10px}.fo-dt>.fo-d{flex:1 1 100%}.fo-dt>.fo-s,.fo-dt>.fo-l{flex:1 1 0}}
+@media (prefers-reduced-motion:reduce){.fo-c{transition:none}}
+</style>
 <style id="req37-css">
 /* (261221 운영-003 37) 시안 문의 정보 — 이름 밑 같은 이름 목록 · «문의 내용»(기록용) · 가져오기 채우기 목록. 조용하게(기록용) */
 .inq-sug{margin-top:6px;border:1px solid #dfe7dc;border-radius:8px;background:#fbfdfa;padding:6px}
@@ -2866,19 +2901,94 @@ function retRow(e){
   return`<div class="xrow"><span class="x-l">✨ 세밀보정본 추가 <small>1장 ${manwon(p)}원</small></span>
     <button class="x-step" onclick="setExtraRet(${e.id},-1)"${n?'':' disabled'} aria-label="세밀보정본 한 장 빼기">−</button><b class="x-n">${n}장</b><button class="x-step" onclick="setExtraRet(${e.id},1)" aria-label="세밀보정본 한 장 더하기">+</button>${n?`<span class="x-sum">${(n*p).toLocaleString('ko-KR')}원</span>`:''}</div>`;
 }
+// ── (261229 등록 창 접기) 일정 추가·편집 창의 접는 줄: 칸은 그대로 문서 안에 있고 보이기만 접는다 → 저장·바꾼 칸 비교는 예전과 같은 칸을 읽는다 ──
+function foRow(k,title,body,o){
+  o=o||{};
+  return '<div class="fg fo'+(o.cls?' '+o.cls:'')+'" data-fo="'+k+'"'+(o.id?' id="'+o.id+'"':'')+(o.hide?' style="display:none"':'')+'>'
+    +'<button type="button" class="fo-h" id="foH_'+k+'" aria-expanded="false" aria-controls="foB_'+k+'" onclick="foTog(\''+k+'\')"><span class="fo-t">'+title+'</span><span class="fo-v"></span><span class="fo-c" aria-hidden="true"></span></button>'
+    +'<div class="fo-b" id="foB_'+k+'" hidden>'+body+'</div></div>';
+}
+function foIsOpen(k){const b=document.getElementById('foB_'+k);return !!b&&!b.hidden;}
+function foSet(k,open){
+  const b=document.getElementById('foB_'+k),h=document.getElementById('foH_'+k);if(!b||!h)return;
+  b.hidden=!open;h.setAttribute('aria-expanded',open?'true':'false');
+}
+// 새로 나온 칸이 아래에 붙어 있는 «저장» 줄에 가려지면 그만큼 올린다
+function foReveal(b){
+  const pn=document.getElementById('pn'),ft=document.querySelector('#pb .form-foot');if(!b||!pn||!ft)return;
+  const d=b.getBoundingClientRect().bottom+8-ft.getBoundingClientRect().top;if(d>0)pn.scrollTop+=d;
+}
+// 누름: 펴면 아래 «저장» 줄에 가리지 않게 올려 주고, 비어 있는 글 칸이면 바로 적게 한다
+function foTog(k){
+  const op=!foIsOpen(k),b=document.getElementById('foB_'+k);if(!b)return;
+  foSet(k,op);const sec=b.parentElement;if(sec)delete sec.dataset.auto;
+  foSync();
+  if(!op)return;
+  foReveal(b);
+  const id={amt:'f_amt',insta:'f_p',note:'f_n'}[k],x=id&&document.getElementById(id);
+  if(x&&!x.value)try{x.focus({preventScroll:true});}catch(e){}
+}
+// 이 라벨·날짜는 금액을 적어야 수익에 잡히는가 (회사 라벨은 근무 기록으로 따로 계산)
+function foAmtNeed(){
+  if(!seLabel||NO_PRICE_LABELS.includes(seLabel)||seLabel==='pa_shoot')return false;
+  const sd=document.getElementById('f_sd'),ds=(sd&&sd.value)||TSTR;
+  if(fixedPriceOf(seLabel,ds)!=null)return false;
+  return !foAmtUnknown();   // 금액표를 아직 못 읽은 것은 «적어야 함»이 아니다
+}
+// 금액표를 아직 못 읽어 기본 금액을 모르는 때 — «기본 금액»이라고 적지 않는다
+function foAmtUnknown(){
+  const sd=document.getElementById('f_sd'),ds=(sd&&sd.value)||TSTR;
+  return !PRICES&&['studio_f','studio_m'].includes(seLabel)&&String(ds)>=PRICE_TABLE[0].from;
+}
+// 금액이 꼭 필요한 라벨을 고르면 저절로 펴고, 아닌 라벨로 돌아오면(비어 있을 때만) 다시 접는다
+function foAmtAuto(){
+  const sec=document.querySelector('#pb [data-fo="amt"]'),a=document.getElementById('f_amt');if(!sec||!a)return;
+  if(foAmtNeed()){if(!foIsOpen('amt')&&!a.value.trim()){foSet('amt',true);sec.dataset.auto='1';foReveal(document.getElementById('foB_amt'));}}
+  else if(sec.dataset.auto){if(!a.value.trim())foSet('amt',false);delete sec.dataset.auto;}
+}
+// 접힌 줄 오른쪽에 지금 값 — 접어 두어도 무엇이 들어가는지 보이게
+function foSync(){
+  const pb=document.getElementById('pb');if(!pb||!pb.querySelector('[data-fo]'))return;
+  const v=function(id){const x=document.getElementById(id);return x?String(x.value||'').trim():'';};
+  const put=function(k,t,c){const s=pb.querySelector('[data-fo="'+k+'"]');if(!s)return;const x=s.querySelector('.fo-v');if(x)x.textContent=t;s.classList.toggle('has',c==='has');s.classList.toggle('warn',c==='warn');};
+  const pick=function(id){const x=document.getElementById(id);return x&&x.selectedIndex>=0?x.options[x.selectedIndex].textContent.trim():'';};
+  const line=function(t){return t.replace(/\s+/g,' ').slice(0,80);};
+  // 끝나는 때 · 종일 · 반복
+  const sd=v('f_sd'),ed=v('f_ed')||sd,rep=v('f_rep');let t='',c='';
+  if(seAllDay){const bad=!!sd&&ed<sd;t=bad?'끝나는 날 확인':'종일'+(sd&&ed>sd?' · '+v2Md(ed)+'까지':'');c=bad?'warn':'has';if(bad)foSet('time',true);}
+  else if(sd){
+    const bad=!(dtDiffHours(sd,v('f_st')||'10:00',ed,v('f_et')||v('f_st'))>0);
+    t=bad?'끝나는 시간 확인':(ed===sd?'':ed===addDays(sd,1)?'다음 날 ':v2Md(ed)+' ')+v('f_et')+'에 끝';c=bad?'warn':'';
+    if(bad||(ed!==sd&&!v('f_h')))foSet('time',true);   // 끝나는 날·시간을 직접 봐야 하는 때는 접어 두지 않는다
+  }
+  if(rep&&rep!=='none'){t+=' · '+pick('f_rep');if(!c)c='has';}
+  put('time',t,c);
+  // 금액
+  const am=v('f_amt');
+  if(am!==''&&Number.isFinite(Number(am)))put('amt',Number(am).toLocaleString('ko-KR')+'원','has');
+  else if(foAmtNeed())put('amt','적어야 수익에 잡혀요','warn');
+  else if(foAmtUnknown())put('amt','금액표를 아직 못 읽음','warn');
+  else put('amt',!seLabel?'':seLabel==='pa_shoot'?'없음':readXtra().half?'기본 금액의 절반':'기본 금액','');
+  [['insta','f_p'],['note','f_n'],['ask','f_ask']].forEach(function(p){const x=v(p[1]);put(p[0],x?line(x):'없음',x?'has':'');});
+  // 상태
+  const st=v('f_s');put('st',pick('f_s')+(st==='nosh'?' · '+v('f_noshr'):''),st&&st!=='booked'?'has':'');
+}
+function foBind(){
+  const pb=document.getElementById('pb');if(!pb)return;
+  Array.prototype.forEach.call(pb.querySelectorAll('input,select,textarea'),function(x){x.addEventListener('input',foSync);x.addEventListener('change',foSync);});
+  foAmtAuto();foSync();
+  const pn=document.getElementById('pn');if(pn)pn.scrollTop=0;   // 창은 늘 맨 위(이름)부터
+}
 function amountFormBlock(e){
   const v=(e&&e.amount!=null)?e.amount:'';
   const hide=e&&NO_PRICE_LABELS.includes(e.label);
-  return`<div class="fg" id="amtBox"${hide?' style="display:none"':''}>
-    <label>금액 <span style="color:var(--mu);font-weight:400;font-size:10px">— 수익 집계용</span></label>
-    <input type="number" id="f_amt" step="10000" value="${v}" placeholder="원 단위 숫자">
-    <div id="priceHint" style="font-size:10.5px;color:var(--mu);margin-top:4px"></div>
-  </div>`;
+  return foRow('amt','금액',`<input type="number" id="f_amt" step="10000" value="${v}" placeholder="원 단위 숫자" aria-label="금액(원) — 수익 집계용">
+    <div id="priceHint" style="font-size:10.5px;color:var(--mu);margin-top:4px"></div>`,{id:'amtBox',hide:hide});
 }
 // 라벨에 따라 금액 칸 보이기/숨기기 + 안내 문구 갱신
 function refreshPriceHint(){
   const box=document.getElementById('amtBox');if(!box)return;
-  box.style.display=NO_PRICE_LABELS.includes(seLabel)?'none':'';
+  box.style.display=NO_PRICE_LABELS.includes(seLabel)?'none':'';foAmtAuto();foSync();
   const h=document.getElementById('priceHint');if(!h)return;
   const sd=document.getElementById('f_sd');
   const ds=(sd&&sd.value)||TSTR;
@@ -2915,6 +3025,7 @@ function noshFormBlock(e){
 function onStatusPick(){
   const sel=document.getElementById('f_s'),box=document.getElementById('noshBox');
   if(sel&&box)box.style.display=sel.value==='nosh'?'':'none';
+  foSync();if(sel&&sel.value==='nosh'&&foIsOpen('st'))foReveal(box);
 }
 // 폼에 적힌 노쇼 사유를 일정에 담는다 (상태가 노쇼일 때만)
 function applyNoshFromForm(ev){
@@ -5702,7 +5813,7 @@ function v2AutoIn(el,ev){
   if(/^insertFrom/.test(it)||it==='insertReplacementText'||v.length-p.length>=4){tryAutofill(el,'paste');el._v2p=String(el.value||'');}
 }
 function v2AfFlash(){
-  ['f_sd','f_st','f_ed','f_et'].forEach(function(id){const x=document.getElementById(id);if(x){x.classList.add('v2af');clearTimeout(x._v2afT);x._v2afT=setTimeout(function(){x.classList.remove('v2af');},2600);}});
+  ['f_sd','f_st','f_ed','f_et','foH_time'].forEach(function(id){const x=document.getElementById(id);if(x){x.classList.add('v2af');clearTimeout(x._v2afT);x._v2afT=setTimeout(function(){x.classList.remove('v2af');},2600);}});
 }
 // «저장»을 누르는 순간(칸을 떠나며) 날짜·시간이 바뀌었으면 그 저장은 멈추고 바뀐 칸을 보여 준다
 function v2AfGuard(){
@@ -7569,18 +7680,23 @@ function xtraOf(e){const a=[];if(e&&e.half)a.push('half');(e&&Array.isArray(e.ex
 function xtraName(k){const x=XTRA.find(function(y){return y.k===k;});return x?x.ic+' '+x.nm:k;}
 function xtraFormBlock(e,halfOn){
   const sel=xtraOf(e||{});if(halfOn&&sel.indexOf('half')<0)sel.unshift('half');
-  const open=true;   // (261127 운영-003 28) 늘 펼쳐 둠 — 이름 칸 바로 아래라 내려가서 펼치지 않게
   const ops=XTRA.map(function(x){const on=sel.indexOf(x.k)>=0;return '<button type="button" class="xt-op'+(on?' on':'')+'" data-k="'+x.k+'" onclick="xtraPick(this)">'+x.ic+' '+x.nm+(on?' ✓':'')+'</button>';}).join('');
-  return '<div class="fg" id="xtWrap"><input type="hidden" id="f_xtra" value="'+sel.join(',')+'">'
-    +'<button type="button" class="xt-fold" id="xtFold" onclick="xtraFold(1)" style="'+(open?'display:none':'')+'"><span>＋ <b>별도</b> · 반값 · BTS · 디카 …</span><span>있을 때만 ▸</span></button>'
-    +'<div class="xt-box" id="xtBox" style="'+(open?'':'display:none')+'"><div class="xt-hd"><span>별도 — 있는 것만 눌러요(여러 개)</span></div><div class="xt-ops">'+ops+'</div></div></div>';
+  return '<div id="xtWrap"><input type="hidden" id="f_xtra" value="'+sel.join(',')+'">'
+    +'<div class="xt-box" id="xtBox" style="display:none"><div class="xt-hd"><span>별도 — 있는 것만 눌러요(여러 개)</span></div><div class="xt-ops">'+ops+'</div></div></div>';
 }
-function xtraFold(o){const f=document.getElementById('xtFold'),b=document.getElementById('xtBox');if(f)f.style.display=o?'none':'';if(b)b.style.display=o?'':'none';xtraFoldLbl();}
-function xtraFoldLbl(){   // (261120) 접힌 줄에 고른 것 — 재예약처럼 반값이 켜진 채 접어도 보이게
+function xtraBtn(e){return '<button type="button" class="xt-fold'+(xtraOf(e||{}).length?' has':'')+'" id="xtFold" aria-expanded="false" aria-controls="xtBox" onclick="xtraFold()"><span>'+xtraBtnTxt(xtraOf(e||{}))+'</span><span class="fo-c" aria-hidden="true"></span></button>';}
+function xtraBtnTxt(a){return a.length?'별도 '+a.map(function(k){const x=XTRA.find(function(y){return y.k===k;});return x?x.nm:'';}).filter(Boolean).join('·'):'별도';
+}
+function xtraFold(o){   // 값을 안 주면 뒤집는다
+  const f=document.getElementById('xtFold'),b=document.getElementById('xtBox');if(!b)return;
+  const op=o===undefined?b.style.display==='none':!!o;
+  b.style.display=op?'':'none';if(f)f.setAttribute('aria-expanded',op?'true':'false');xtraFoldLbl();
+}
+function xtraFoldLbl(){   // 접힌 단추에 고른 것 — 접어도 무엇을 골랐는지 보이게
   const f=document.getElementById('xtFold'),inp=document.getElementById('f_xtra');if(!f||!inp)return;const sp=f.querySelector('span');if(!sp)return;
-  const a=inp.value?inp.value.split(','):[];
-  sp.innerHTML=a.length?'＋ <b>별도</b> — '+a.map(function(k){const x=XTRA.find(function(y){return y.k===k;});return x?'<span style="white-space:nowrap">'+x.ic+' '+x.nm+' ✓</span>':'';}).filter(Boolean).join(' · '):'＋ <b>별도</b> · 반값 · BTS · 디카 …';
-  const hs2=[].slice.call(f.children).filter(function(c){return c.tagName==='SPAN';});if(hs2[1])hs2[1].style.display=a.length?'none':'';sp.style.textAlign='left';
+  const a=inp.value?inp.value.split(','):[];sp.textContent=xtraBtnTxt(a);f.classList.toggle('has',!!a.length);
+  f.setAttribute('aria-label',a.length?'별도 — '+a.map(function(k){const x=XTRA.find(function(y){return y.k===k;});return x?x.nm:'';}).filter(Boolean).join(', '):'별도');
+  foSync();
 }
 function xtraPick(el){
   const inp=document.getElementById('f_xtra');if(!inp||!el)return;
@@ -7794,7 +7910,7 @@ function inqPick(id){
   const h=inqHandle(x.insta);if(p&&h)p.value=h;
   if(a)a.value=x.keep.trim();
   if(d){d.value=inqYmd(x.ts);d.dataset.id=x.id;}
-  inqSugUpd();
+  foSync();inqSugUpd();
   if(typeof toast==='function')toast('문의 정보를 넣었어요'+(h?' — '+h:'')+' (기록용)');
 }
 function inqBind(){
@@ -8830,6 +8946,8 @@ function applyAllDay(){
   const ad=document.getElementById('f_allday');
   if(ad){ad.style.background=seAllDay?'var(--R)':'var(--bd)';ad.style.color=seAllDay?'#fff':'var(--mu)';ad.textContent=seAllDay?'종일 ON':'종일 OFF';}
   document.querySelectorAll('.time-only').forEach(el=>el.style.display=seAllDay?'none':'');
+  if(seAllDay)foSet('time',true);   // (261229 등록 창 접기) 종일은 끝나는 날을 봐야 하므로 펴 둔다
+  foSync();
 }
 function toggleAllDay(){seAllDay=!seAllDay;applyAllDay();}
 // 24시간제 시간 옵션 (30분 단위). 넘어온 값이 격자 밖이면 포함.
@@ -8851,7 +8969,7 @@ function recalcEnd(){
   const et=document.getElementById('f_et');
   if(et){ if(![...et.options].some(o=>o.value===end.time)){const o=document.createElement('option');o.value=end.time;o.textContent=end.time;et.appendChild(o);} et.value=end.time; }
 }
-function pickDurSel(){recalcEnd();}
+function pickDurSel(){recalcEnd();const h=document.getElementById('f_h');if(h&&!h.value)foSet('time',true);foSync();}   // 길이 «직접» → 끝나는 시간 칸을 편다
 // 붙여넣기 자동입력 — "홍길동님7/15 14~16시" → 이름·날짜·시작·종료 파싱
 function parseBooking(txt){
   const res={name:(txt||'').trim()};
@@ -8922,11 +9040,12 @@ function tryAutofill(el,via){   // (261106 운영-003 20 저장엔진 v2) via: p
     if(dh){const a=r.stime.split(':'),b=r.etime.split(':'),diff=(b[0]*60+ +b[1])-(a[0]*60+ +a[1]);dh.value=(diff>0&&diff%60===0&&diff/60<=12)?String(diff/60):'';}
   }else if(r.stime){if(typeof recalcEnd==='function')recalcEnd();}
   if(typeof refreshRepeat==='function')refreshRepeat();
+  foAmtAuto();foSync();
   V2.af={at:Date.now(),via:via||'paste',date:r.date,stime:r.stime,etime:r.etime};v2AfFlash();   // (261106 운영-003 20 저장엔진 v2) 바뀐 칸을 잠깐 칠해 보여 줌
   if(typeof toast==='function')toast('📋 자동입력: '+(r.date?r.date.slice(5):'')+' '+(r.stime||'')+(r.etime?'~'+r.etime:'')+(r.pmGuess?' (오후로 봤어요)':''));
 }
 function durLenOptions(sel){
-  let h='<option value="">— 직접 설정 —</option>';
+  let h='<option value="">직접</option>';
   for(let v=1;v<=12;v++)h+=`<option value="${v}"${v===sel?' selected':''}>${v}시간</option>`;
   return h;
 }
@@ -8938,18 +9057,14 @@ function refreshRepeat(){
 }
 // 종일 토글 · 시작 · 시간(길이) 드롭다운 · 종료 · 반복 폼 블록 (추가·편집 공용)
 function timeFormBlock(sd,st,ed,et,durSel){
-  return `<div class="fg" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+  return `<div class="fg fo-dt">
+      <div class="fo-d"><label>날짜</label><input type="date" id="f_sd" value="${sd}" onchange="refreshRepeat();recalcEnd();refreshPriceHint()"></div>
+      <div class="fo-s time-only"><label>시작</label><select id="f_st" onchange="recalcEnd()">${timeOptions(st)}</select></div>
+      <div class="fo-l time-only"><label>길이</label><select id="f_h" onchange="pickDurSel()">${durLenOptions(durSel)}</select></div>
+    </div>
+    <div class="fo-list fo-time">${foRow('time','끝 · 종일 · 반복',`<div class="fg" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
       <label style="margin:0">종일</label>
       <button type="button" id="f_allday" onclick="toggleAllDay()" style="border:none;border-radius:20px;padding:6px 18px;font-size:12px;font-weight:700;cursor:pointer">종일 OFF</button>
-    </div>
-    <div class="fg"><label>시작</label>
-      <div style="display:grid;grid-template-columns:1fr 96px;gap:6px">
-        <input type="date" id="f_sd" value="${sd}" style="width:100%;min-width:0" onchange="refreshRepeat();recalcEnd()">
-        <select id="f_st" class="time-only" style="width:100%;min-width:0" onchange="recalcEnd()">${timeOptions(st)}</select>
-      </div>
-    </div>
-    <div class="fg time-only"><label>시간(길이) <span style="color:var(--mu);font-weight:400;font-size:10px">(고르면 종료 자동)</span></label>
-      <select id="f_h" onchange="pickDurSel()">${durLenOptions(durSel)}</select>
     </div>
     <div class="fg"><label>종료 <span style="color:var(--mu);font-weight:400;font-size:10px">(자동, 필요시 수정)</span></label>
       <div style="display:grid;grid-template-columns:1fr 96px;gap:6px">
@@ -8957,7 +9072,7 @@ function timeFormBlock(sd,st,ed,et,durSel){
         <select id="f_et" class="time-only" style="width:100%;min-width:0">${timeOptions(et)}</select>
       </div>
     </div>
-    <div class="fg"><label>반복</label><select id="f_rep">${repeatOptions(sd,'none')}</select></div>`;
+    <div class="fg"><label>반복</label><select id="f_rep">${repeatOptions(sd,'none')}</select></div>`)}</div>`;
 }
 
 let seLabel=null;
@@ -8968,22 +9083,14 @@ function openAdd(ds){
   document.getElementById('pnh').innerHTML=`일정 추가<button class="px" onclick="closeP()">×</button>`;
   const chips=Object.entries(LABELS).map(([k,v])=>`<div class="label-chip${k===lastLabel?' sel':''}" data-lb="${k}" style="background:${v.color};color:${lblTc(k)}${k===lastLabel?';border-color:rgba(0,0,0,.35)':''}" onclick="selLbl('${k}',this)">${v.name}</div>`).join('');
   document.getElementById('pb').innerHTML=`
-    <div class="fg"><label>고객명 <span style="color:#c4763a">*</span> <span style="color:var(--mu);font-weight:400;font-size:10px">(예약문구 붙여넣으면 날짜·시간 자동입력)</span></label><input type="text" id="f_c" placeholder="이름 (필수) — 예: 홍길동님7/15 14~16시" oninput="v2AutoIn(this,event)" onpaste="setTimeout(()=>tryAutofill(this,'paste'),0)" onchange="tryAutofill(this,'leave')"><div id="inqSug" class="inq-sug" hidden></div></div>
-    ${xtraFormBlock(null)}
+    <div class="fg"><div class="fo-nm"><label for="f_c">고객명 <span style="color:#c4763a">*</span> <span style="color:var(--mu);font-weight:400;font-size:10px">(예약문구 붙여넣으면 날짜·시간 자동)</span></label>${xtraBtn(null)}</div><input type="text" id="f_c" placeholder="이름 (필수) — 예: 홍길동님7/15 14~16시" oninput="v2AutoIn(this,event)" onpaste="setTimeout(()=>tryAutofill(this,'paste'),0)" onchange="tryAutofill(this,'leave')"><div id="inqSug" class="inq-sug" hidden></div>${xtraFormBlock(null)}</div>
     ${timeFormBlock(ds,'10:00',ds,'12:00',2)}
     <div class="fg"><label>라벨</label><div class="label-grid">${chips}</div></div>
-    ${amountFormBlock(null)}
-    <div class="fg"><label>인스타 아이디</label><input type="text" id="f_p" placeholder="@instagram_id"></div>
-    <div class="fg"><label>메모</label><textarea id="f_n" rows="2" placeholder="특이사항"></textarea></div>
-    <div class="fg ask-fg"><label>문의 내용 <span class="ask-sub">기록용 · 시안 문의 때 적은 «남기고 싶은 나»</span></label><textarea id="f_ask" rows="2" maxlength="1000" placeholder="이름 밑 문의 목록에서 고르면 들어와요"></textarea><input type="hidden" id="f_askat" value=""></div>
-    <div class="fg"><label>상태</label>
-      <select id="f_s" onchange="onStatusPick()">${stOptions('booked')}</select>
-    </div>
-    ${noshFormBlock(null)}
+    <div class="fo-list">${amountFormBlock(null)}${foRow('insta','인스타 아이디','<input type="text" id="f_p" placeholder="@instagram_id" aria-label="인스타 아이디">')}${foRow('note','메모','<textarea id="f_n" rows="2" placeholder="특이사항" aria-label="메모"></textarea>')}${foRow('ask','문의 내용','<div style="font-size:10.5px;color:var(--mu);margin-bottom:6px">기록용 · 시안 문의 때 적은 «남기고 싶은 나»</div><textarea id="f_ask" rows="2" maxlength="1000" placeholder="이름 밑 문의 목록에서 고르면 들어와요" aria-label="문의 내용"></textarea><input type="hidden" id="f_askat" value="">',{cls:'ask-fg'})}${foRow('st','상태',`<select id="f_s" onchange="onStatusPick()" aria-label="상태">${stOptions('booked')}</select>${noshFormBlock(null)}`)}</div>
     <div class="form-foot"><button class="sub-btn" onclick="saveEv()">저장</button></div>`;
   _editingId=null;_reFrom=null;
   {const c=document.getElementById('f_c');if(c)c.dataset.ph=c.placeholder;}restUi();   // (261116 운영-003 21) 지난번 라벨이 휴무·PA촬영이어도 상태가 «예약완료»로 남지 않게
-  openP();applyAllDay();bindAllDayNote();refreshPriceHint();v2Opened('a');inqBind();   // (운영-003 37) 이름 밑 시안 문의 목록   // (261106 운영-003 20 저장엔진 v2)
+  openP();applyAllDay();bindAllDayNote();refreshPriceHint();v2Opened('a');inqBind();foBind();   // (운영-003 37) 이름 밑 시안 문의 목록   // (261106 운영-003 20 저장엔진 v2)
 }
 // 시작 날짜가 바뀌면 종일 촬영 안내를 다시 계산한다
 function bindAllDayNote(){
@@ -9005,6 +9112,7 @@ function startRebook(id){
   const ins=document.getElementById('f_p');if(ins)ins.value=o.insta||o.phone||'';
   const chip=document.querySelector('.label-chip[data-lb="'+o.label+'"]');
   if(chip)selLbl(o.label,chip);
+  foSync();
   document.getElementById('pnh').innerHTML='재예약 만들기<button class="px" onclick="closeP()">×</button>';
   const pb=document.getElementById('pb');
   if(pb)pb.insertAdjacentHTML('afterbegin',
@@ -9124,24 +9232,16 @@ function openEdit(id){
   const durSel=(!e.allDay&&Number.isInteger(e.dur)&&e.dur>=1&&e.dur<=12)?e.dur:'';
   document.getElementById('pnh').innerHTML=`일정 편집<button class="px" onclick="closeP()">×</button>`;
   document.getElementById('pb').innerHTML=`
-    <div class="fg"><label>고객명 <span style="color:#c4763a">*</span></label><input type="text" id="f_c" value="${e.client||''}" oninput="v2AutoIn(this,event)" onchange="tryAutofill(this,'leave')"><div id="inqSug" class="inq-sug" data-edit="1" hidden></div></div>
-    ${xtraFormBlock(e)}
+    <div class="fg"><div class="fo-nm"><label for="f_c">고객명 <span style="color:#c4763a">*</span></label>${xtraBtn(e)}</div><input type="text" id="f_c" value="${e.client||''}" oninput="v2AutoIn(this,event)" onchange="tryAutofill(this,'leave')"><div id="inqSug" class="inq-sug" data-edit="1" hidden></div>${xtraFormBlock(e)}</div>
     ${timeFormBlock(e.date,st,endDate,endTime,durSel)}
     <div class="fg"><label>라벨</label><div class="label-grid">${chips}</div></div>
-    ${amountFormBlock(e)}
-    <div class="fg"><label>인스타 아이디</label><input type="text" id="f_p" value="${esc(e.insta||e.phone||'')}" placeholder="@instagram_id"></div>
-    <div class="fg"><label>메모</label><textarea id="f_n" rows="2">${e.note||''}</textarea></div>
-    <div class="fg ask-fg"><label>문의 내용 <span class="ask-sub">기록용 · 시안 문의 때 적은 «남기고 싶은 나»</span></label><textarea id="f_ask" rows="2" maxlength="1000" placeholder="이름 밑 문의 목록에서 고르면 들어와요">${esc(e.ask||'')}</textarea><input type="hidden" id="f_askat" value="${esc(e.askAt||'')}"></div>
-    <div class="fg"><label>상태</label>
-      <select id="f_s" onchange="onStatusPick()">${stOptions(e.status)}</select>
-    </div>
-    ${noshFormBlock(e)}
+    <div class="fo-list">${amountFormBlock(e)}${foRow('insta','인스타 아이디',`<input type="text" id="f_p" value="${esc(e.insta||e.phone||'')}" placeholder="@instagram_id" aria-label="인스타 아이디">`)}${foRow('note','메모',`<textarea id="f_n" rows="2" aria-label="메모">${esc(e.note||'')}</textarea>`)}${foRow('ask','문의 내용',`<div style="font-size:10.5px;color:var(--mu);margin-bottom:6px">기록용 · 시안 문의 때 적은 «남기고 싶은 나»</div><textarea id="f_ask" rows="2" maxlength="1000" placeholder="이름 밑 문의 목록에서 고르면 들어와요" aria-label="문의 내용">${esc(e.ask||'')}</textarea><input type="hidden" id="f_askat" value="${esc(e.askAt||'')}">`,{cls:'ask-fg'})}${foRow('st','상태',`<select id="f_s" onchange="onStatusPick()" aria-label="상태">${stOptions(e.status)}</select>${noshFormBlock(e)}`)}</div>
     <button class="btn-del" onclick="delEv(${id})">삭제</button>
     <div class="form-foot"><button class="sub-btn" onclick="updateEv(${id})">저장</button></div>`;
   const rep=document.getElementById('f_rep');if(rep)rep.innerHTML=repeatOptions(e.date,e.repeat||'none');
   _editingId=id;
   openP();applyAllDay();bindAllDayNote();refreshPriceHint();v2Opened('e',e);inqBind();   // (운영-003 37)
-  {const c=document.getElementById('f_c');if(c)c.dataset.ph=c.placeholder||'';}restUi();   // (261116 운영-003 21) 연 때 값을 적어 둔 뒤 맞춘다 → 예전 휴무·PA촬영의 상태도 저장 때 바로잡힘   // (261106 운영-003 20 저장엔진 v2) 창을 연 때 칸 값
+  {const c=document.getElementById('f_c');if(c)c.dataset.ph=c.placeholder||'';}restUi();foBind();   // (261116 운영-003 21) 연 때 값을 적어 둔 뒤 맞춘다 → 예전 휴무·PA촬영의 상태도 저장 때 바로잡힘   // (261106 운영-003 20 저장엔진 v2) 창을 연 때 칸 값
 }
 
 function updateEv(id,force){   // (261106 운영-003 20 저장엔진 v2) 바꾼 칸만 · 창을 연 때 값을 기준으로
